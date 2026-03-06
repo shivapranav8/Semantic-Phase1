@@ -1,0 +1,508 @@
+# ============================================================================
+# ZOHO ANALYTICS — SEMANTIC LAYER DEFINITION (SAMPLE)
+# ============================================================================
+# This YAML file is the "brain" that helps an AI agent (Ask Zia) understand
+# your data. Without this, the AI only sees raw column names like "col_amt_01".
+# With this, the AI understands "Revenue", "Churn", and "Top Customers".
+# ============================================================================
+
+model:
+  name: "E-Commerce Analytics"
+  description: >
+    This model covers all metrics related to our online store operations,
+    including sales performance, customer behavior, product catalog, and
+    logistics. Use this model to answer questions about revenue, orders,
+    customer lifetime value, and shipping efficiency.
+  owner: "shiva.pranav@zoho.com"
+  workspace: "Sales & Marketing"
+  version: "2.1"
+  last_updated: "2025-02-10"
+
+# ============================================================================
+# SECTION 1: TABLES (Logical Abstraction over Physical Tables)
+# ============================================================================
+# WHY THIS HELPS AI:
+#   The AI never sees "tbl_ord_2024_v3". It sees "Orders".
+#   The description tells the AI WHEN to use this table.
+# ============================================================================
+
+tables:
+
+  # --------------------------------------------------------------------------
+  # TABLE: Orders
+  # --------------------------------------------------------------------------
+  - name: "Orders"
+    physical_table: "public.tbl_orders_v3"          # What the DB actually calls it
+    description: >
+      Each row represents a single customer order. This is the primary fact
+      table for all revenue and sales volume questions.
+    grain: "One row per Order ID"                    # Tells AI the level of detail
+
+    columns:
+
+      - name: "Order ID"
+        physical_column: "ord_id"
+        type: "dimension"
+        data_type: "string"
+        description: "Unique identifier for each order."
+        is_primary_key: true
+        is_hidden: false                             # Visible to report builders
+
+      - name: "Order Date"
+        physical_column: "ord_dt"
+        type: "time_dimension"
+        data_type: "date"
+        description: "The date the order was placed by the customer."
+        time_granularities:                          # How the AI can slice time
+          - "day"
+          - "week"
+          - "month"
+          - "quarter"
+          - "year"
+
+      - name: "Order Status"
+        physical_column: "ord_status_code"
+        type: "dimension"
+        data_type: "string"
+        description: "Current fulfillment status of the order."
+        synonyms:                                    # AI GROUNDING: Alternate names
+          - "status"
+          - "order state"
+          - "fulfillment status"
+        sample_values:                               # AI GROUNDING: What values look like
+          - "Completed"
+          - "Pending"
+          - "Cancelled"
+          - "Returned"
+
+      - name: "Order Amount"
+        physical_column: "ord_amt"
+        type: "dimension"                            # Raw column, not a measure
+        data_type: "number"
+        description: "The total monetary value of this specific order in USD."
+        format: "$#,##0.00"
+        is_hidden: true                              # Hidden from users; use measures instead
+
+      - name: "Discount Code"
+        physical_column: "promo_code"
+        type: "dimension"
+        data_type: "string"
+        description: "Promotional code applied at checkout, if any."
+        synonyms:
+          - "promo code"
+          - "coupon"
+          - "voucher"
+        sample_values:
+          - "SUMMER25"
+          - "WELCOME10"
+          - null                                     # Shows AI that this can be empty
+
+      - name: "Is First Order"
+        physical_column: "is_first_purchase"
+        type: "dimension"
+        data_type: "boolean"
+        description: >
+          TRUE if this is the customer's very first order ever.
+          Use this to analyze new customer acquisition vs. repeat purchases.
+        synonyms:
+          - "first purchase"
+          - "new customer order"
+          - "acquisition order"
+
+    # ---- MEASURES (Aggregations defined centrally) ----
+    # WHY THIS HELPS AI:
+    #   Instead of guessing "SUM or AVG?", the AI knows exactly how to calculate.
+    measures:
+
+      - name: "Total Revenue"
+        expression: "SUM(Order Amount)"
+        data_type: "number"
+        format: "$#,##0.00"
+        description: "Total sales revenue across all completed orders."
+        synonyms:
+          - "revenue"
+          - "sales"
+          - "total sales"
+          - "turnover"
+          - "income"
+        sentiment: "positive"                        # Higher is better
+        goal:
+          target: 1000000
+          direction: "higher_is_better"
+          owner: "shiva.pranav@zoho.com"
+
+      - name: "Average Order Value"
+        expression: "AVG(Order Amount)"
+        data_type: "number"
+        format: "$#,##0.00"
+        description: "The average monetary value per order. Measures basket size."
+        synonyms:
+          - "AOV"
+          - "avg order"
+          - "basket size"
+          - "average basket"
+        sentiment: "positive"
+
+      - name: "Order Count"
+        expression: "COUNT(Order ID)"
+        data_type: "number"
+        format: "#,##0"
+        description: "Total number of orders placed."
+        synonyms:
+          - "number of orders"
+          - "total orders"
+          - "order volume"
+          - "how many orders"
+
+      - name: "Cancellation Rate"
+        expression: "COUNT(Order ID WHERE Order Status = 'Cancelled') / COUNT(Order ID)"
+        data_type: "number"
+        format: "0.0%"
+        description: >
+          Percentage of orders that were cancelled. A high cancellation rate
+          indicates issues with product quality or customer experience.
+        synonyms:
+          - "cancel rate"
+          - "cancelled percentage"
+        sentiment: "negative"                        # Lower is better
+        goal:
+          target: 0.05
+          direction: "lower_is_better"
+
+    # ---- SEMANTIC FILTERS (Named Predicates) ----
+    # WHY THIS HELPS AI:
+    #   The AI understands "completed orders" as a concept, not as a raw WHERE clause.
+    filters:
+
+      - name: "Completed Orders"
+        expression: "Order Status = 'Completed'"
+        description: "Only include orders that have been fully fulfilled."
+
+      - name: "High Value Orders"
+        expression: "Order Amount > 500"
+        description: "Orders worth more than $500. Useful for VIP analysis."
+
+      - name: "This Year"
+        expression: "YEAR(Order Date) = YEAR(CURRENT_DATE())"
+        description: "Filters to current calendar year only."
+
+  # --------------------------------------------------------------------------
+  # TABLE: Customers
+  # --------------------------------------------------------------------------
+  - name: "Customers"
+    physical_table: "public.tbl_cust_master"
+    description: >
+      Each row is a unique customer. Contains demographics and lifecycle data.
+      Use this table for customer segmentation and retention analysis.
+    grain: "One row per Customer ID"
+
+    columns:
+
+      - name: "Customer ID"
+        physical_column: "cust_id"
+        type: "dimension"
+        data_type: "string"
+        is_primary_key: true
+
+      - name: "Customer Name"
+        physical_column: "cust_full_name"
+        type: "dimension"
+        data_type: "string"
+        description: "Full name of the customer."
+        synonyms:
+          - "name"
+          - "client name"
+          - "buyer"
+
+      - name: "Signup Date"
+        physical_column: "cust_created_at"
+        type: "time_dimension"
+        data_type: "date"
+        description: "Date the customer first registered on the platform."
+        synonyms:
+          - "registration date"
+          - "joined date"
+          - "account creation date"
+
+      - name: "Region"
+        physical_column: "cust_geo_region"
+        type: "dimension"
+        data_type: "string"
+        description: "Geographic region of the customer's billing address."
+        synonyms:
+          - "area"
+          - "territory"
+          - "location"
+          - "geography"
+        sample_values:
+          - "North America"
+          - "Europe"
+          - "Asia Pacific"
+          - "Latin America"
+
+      - name: "Customer Segment"
+        physical_column: "cust_segment_tag"
+        type: "dimension"
+        data_type: "string"
+        description: >
+          Business classification of the customer based on their purchasing
+          behavior and account size.
+        sample_values:
+          - "Enterprise"
+          - "Mid-Market"
+          - "SMB"
+          - "Consumer"
+
+      - name: "Is Churned"
+        physical_column: "is_churn_flag"
+        type: "dimension"
+        data_type: "boolean"
+        description: >
+          TRUE if the customer has not placed an order in the last 90 days.
+          This is the official definition of churn for this business.
+        synonyms:
+          - "churned"
+          - "lost customer"
+          - "inactive"
+          - "lapsed"
+
+    measures:
+
+      - name: "Total Customers"
+        expression: "COUNT(DISTINCT Customer ID)"
+        description: "Total unique customer count."
+        synonyms:
+          - "customer count"
+          - "number of customers"
+          - "how many customers"
+
+      - name: "Churn Rate"
+        expression: "COUNT(Customer ID WHERE Is Churned = TRUE) / COUNT(Customer ID)"
+        format: "0.0%"
+        description: "Percentage of customers who are considered churned (no order in 90 days)."
+        sentiment: "negative"
+        goal:
+          target: 0.10
+          direction: "lower_is_better"
+
+  # --------------------------------------------------------------------------
+  # TABLE: Products
+  # --------------------------------------------------------------------------
+  - name: "Products"
+    physical_table: "public.tbl_product_catalog"
+    description: "Product catalog. Each row is a unique SKU."
+    grain: "One row per Product ID"
+
+    columns:
+
+      - name: "Product ID"
+        physical_column: "prod_sku"
+        type: "dimension"
+        is_primary_key: true
+
+      - name: "Product Name"
+        physical_column: "prod_display_name"
+        type: "dimension"
+        description: "User-friendly product name."
+        synonyms:
+          - "item"
+          - "product"
+          - "SKU name"
+
+      - name: "Category"
+        physical_column: "prod_cat_l1"
+        type: "dimension"
+        description: "Top-level product category."
+        sample_values:
+          - "Electronics"
+          - "Clothing"
+          - "Home & Kitchen"
+          - "Books"
+
+      - name: "Sub-Category"
+        physical_column: "prod_cat_l2"
+        type: "dimension"
+        description: "Second-level product category."
+        sample_values:
+          - "Laptops"
+          - "T-Shirts"
+          - "Cookware"
+
+    hierarchies:
+      - name: "Product Hierarchy"
+        levels:
+          - "Category"
+          - "Sub-Category"
+          - "Product Name"
+
+  # --------------------------------------------------------------------------
+  # TABLE: Cities (used for Role-Playing Dimensions)
+  # --------------------------------------------------------------------------
+  - name: "Cities"
+    physical_table: "public.dim_city"
+    description: "Geographic lookup table for city-level data."
+    grain: "One row per City ID"
+
+    columns:
+      - name: "City ID"
+        physical_column: "city_id"
+        type: "dimension"
+        is_primary_key: true
+        is_hidden: true
+
+      - name: "City Name"
+        physical_column: "city_name"
+        type: "dimension"
+        synonyms: ["city", "town"]
+
+      - name: "State"
+        physical_column: "state_name"
+        type: "dimension"
+        synonyms: ["province", "state/province"]
+
+      - name: "Country"
+        physical_column: "country_name"
+        type: "dimension"
+
+    hierarchies:
+      - name: "Geography"
+        levels:
+          - "Country"
+          - "State"
+          - "City Name"
+
+# ============================================================================
+# SECTION 2: RELATIONSHIPS (Joins with Business Names)
+# ============================================================================
+# WHY THIS HELPS AI:
+#   The AI sees "Orders PLACED BY Customers" instead of
+#   "tbl_orders_v3.cust_fk = tbl_cust_master.cust_id"
+#
+#   CRITICAL: "Shipping Address" vs "Billing Address" solves the
+#   Role-Playing Dimension problem.
+# ============================================================================
+
+relationships:
+
+  - name: "Placed By"                               # << THE RELATIONSHIP NAME
+    description: "Links each order to the customer who placed it."
+    from:
+      table: "Orders"
+      column: "cust_fk"                              # Physical FK column
+    to:
+      table: "Customers"
+      column: "Customer ID"
+    type: "many_to_one"
+    join_type: "left_outer"
+
+  - name: "Contains Product"
+    description: "Links each order line to the product purchased."
+    from:
+      table: "Orders"
+      column: "prod_fk"
+    to:
+      table: "Products"
+      column: "Product ID"
+    type: "many_to_one"
+    join_type: "left_outer"
+
+  # ---- ROLE-PLAYING DIMENSIONS (Same table, two meanings) ----
+  - name: "Shipped To"                               # << RELATIONSHIP NAME 1
+    description: >
+      The city where the order was physically shipped.
+      Use for logistics, delivery time, and warehouse analysis.
+    from:
+      table: "Orders"
+      column: "shipping_city_fk"
+    to:
+      table: "Cities"
+      column: "City ID"
+    type: "many_to_one"
+    join_type: "left_outer"
+    view_label: "Shipping Address"                   # What users see in the sidebar
+
+  - name: "Billed To"                                # << RELATIONSHIP NAME 2
+    description: >
+      The city associated with the customer's billing/invoice address.
+      Use for tax jurisdiction and financial reporting.
+    from:
+      table: "Orders"
+      column: "billing_city_fk"
+    to:
+      table: "Cities"
+      column: "City ID"
+    type: "many_to_one"
+    join_type: "left_outer"
+    view_label: "Billing Address"                    # Different label for same table
+
+# ============================================================================
+# SECTION 3: VERIFIED QUERIES (Few-Shot Training for AI)
+# ============================================================================
+# WHY THIS HELPS AI:
+#   These are "Cheat Codes". When a user asks a question that matches one of
+#   these, the AI skips guessing and uses the EXACT pre-approved answer.
+#   This is the single most impactful feature for AI accuracy.
+# ============================================================================
+
+verified_queries:
+
+  - question: "What is our total revenue?"
+    answer:
+      measures: ["Total Revenue"]
+      filters: ["Completed Orders"]
+    notes: "Revenue should ALWAYS exclude cancelled/returned orders."
+
+  - question: "Show me revenue by region"
+    answer:
+      measures: ["Total Revenue"]
+      dimensions: ["Region"]
+      filters: ["Completed Orders"]
+      sort: "Total Revenue DESC"
+
+  - question: "Who are our top 10 customers?"
+    answer:
+      measures: ["Total Revenue"]
+      dimensions: ["Customer Name"]
+      filters: ["Completed Orders"]
+      sort: "Total Revenue DESC"
+      limit: 10
+    notes: "'Top' always means by revenue unless specified otherwise."
+
+  - question: "What is the churn rate?"
+    answer:
+      measures: ["Churn Rate"]
+    notes: >
+      Churn is defined as no purchase in 90 days. Do NOT confuse with
+      cancellation rate.
+
+  - question: "Show me sales shipped to California"
+    answer:
+      measures: ["Total Revenue"]
+      dimensions: ["City Name"]
+      relationships_used: ["Shipped To"]             # Tells AI which join path
+      filters:
+        - "Completed Orders"
+        - "State = 'California'"
+    notes: "Uses the 'Shipped To' relationship, NOT 'Billed To'."
+
+  - question: "Compare this year vs last year revenue"
+    answer:
+      measures: ["Total Revenue"]
+      dimensions: ["Order Date (Year)"]
+      filters: ["Completed Orders"]
+      time_comparison: "year_over_year"
+
+# ============================================================================
+# SECTION 4: CUSTOM INSTRUCTIONS (Global AI Behavior)
+# ============================================================================
+# WHY THIS HELPS AI:
+#   These are universal rules the AI must follow for EVERY query.
+# ============================================================================
+
+custom_instructions:
+  - "Always exclude cancelled and returned orders from revenue calculations unless the user explicitly asks about cancellations."
+  - "When the user says 'sales', they mean 'Total Revenue' from completed orders."
+  - "When the user says 'customers', they mean DISTINCT customers, not order count."
+  - "Default time period is 'This Year' unless the user specifies otherwise."
+  - "When showing geographic data, always use the 'Shipped To' relationship unless the user mentions 'billing' or 'invoice'."
+  - "Currency is always USD. Do not convert."
