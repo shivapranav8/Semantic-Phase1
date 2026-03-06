@@ -51,20 +51,20 @@ export function SemanticLayerProvider({ children }: { children: ReactNode }) {
     // Iterate through data sources and their columns
     Object.keys(newLayer.columns).forEach(sourceId => {
       const sourceName = newLayer.dataSources.find(ds => ds === sourceId) || sourceId;
-
+      
       Object.keys(newLayer.columns[sourceId]).forEach(tableName => {
         const columns = newLayer.columns[sourceId][tableName];
-
+        
         columns.forEach(columnName => {
           // Determine if column should be a dimension or measure based on naming patterns
           const isNumeric = columnName.toLowerCase().includes('amount') ||
-            columnName.toLowerCase().includes('count') ||
-            columnName.toLowerCase().includes('total') ||
-            columnName.toLowerCase().includes('price') ||
-            columnName.toLowerCase().includes('revenue') ||
-            columnName.toLowerCase().includes('cost') ||
-            columnName.toLowerCase().includes('quantity') ||
-            columnName.toLowerCase().includes('value');
+                          columnName.toLowerCase().includes('count') ||
+                          columnName.toLowerCase().includes('total') ||
+                          columnName.toLowerCase().includes('price') ||
+                          columnName.toLowerCase().includes('revenue') ||
+                          columnName.toLowerCase().includes('cost') ||
+                          columnName.toLowerCase().includes('quantity') ||
+                          columnName.toLowerCase().includes('value');
 
           if (isNumeric) {
             // Add as measure
@@ -103,7 +103,7 @@ export function SemanticLayerProvider({ children }: { children: ReactNode }) {
   };
 
   const updateSemanticLayer = (id: string, updates: Partial<SemanticLayer>) => {
-    setSemanticLayers(prev =>
+    setSemanticLayers(prev => 
       prev.map(layer => layer.id === id ? { ...layer, ...updates } : layer)
     );
   };

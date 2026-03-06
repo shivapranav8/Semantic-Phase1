@@ -4,6 +4,7 @@ import { TopBar } from '../components/TopBar';
 import { SettingsSidebar } from '../components/SettingsSidebar';
 import { VariablesContent } from '../components/VariablesContent';
 import { SemanticLayerContent } from '../components/SemanticLayerContent';
+import { PRDAgentContent } from '../components/PRDAgentContent';
 
 export default function WorkspaceSettings() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(true);
@@ -37,6 +38,7 @@ export default function WorkspaceSettings() {
               </div>
               {activeSettingsTab === 'Variables' && <VariablesContent />}
               {activeSettingsTab === 'Semantic View' && <SemanticLayerContent />}
+              {activeSettingsTab === 'PRD Agent' && <PRDAgentContent />}
             </div>
           </div>
         )}

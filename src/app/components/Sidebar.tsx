@@ -7,13 +7,7 @@ import {
   Sparkles, 
   Database,
   Settings,
-  Trash2,
-  Eye,
-  LayoutList,
-  MessageSquare,
-  Hash,
-  Mail,
-  Users
+  Trash2
 } from 'lucide-react';
 import { useNavigate } from 'react-router';
 
@@ -31,15 +25,6 @@ const mainNavItems = [
   { icon: Database, label: 'Data Sources', path: '#' },
   { icon: Settings, label: 'Settings', path: '/workspace-settings' },
   { icon: Trash2, label: 'Trash', path: '#' },
-];
-
-const bottomNavItems = [
-  { icon: Eye, label: 'Viewer' },
-  { icon: LayoutList, label: 'My Tors', badge: 1 },
-  { icon: MessageSquare, label: 'Chats' },
-  { icon: Hash, label: 'Channels' },
-  { icon: Mail, label: 'Threads' },
-  { icon: Users, label: 'People' },
 ];
 
 export function Sidebar({ activeItem }: SidebarProps) {
@@ -68,29 +53,7 @@ export function Sidebar({ activeItem }: SidebarProps) {
               }`}
             >
               <Icon className="w-5 h-5" />
-              <span className="mt-1">{item.label}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Bottom Section */}
-      <div className="flex flex-col items-center pb-4 space-y-1 border-t border-neutral-800 pt-4">
-        {bottomNavItems.map((item) => {
-          const Icon = item.icon;
-          
-          return (
-            <button
-              key={item.label}
-              className="w-full h-12 flex flex-col items-center justify-center text-xs hover:bg-neutral-800 transition-colors relative"
-            >
-              <Icon className="w-5 h-5" />
-              <span className="mt-1">{item.label}</span>
-              {item.badge && (
-                <span className="absolute top-1 right-2 bg-red-500 text-white text-[10px] rounded-full w-4 h-4 flex items-center justify-center">
-                  {item.badge}
-                </span>
-              )}
+              <span className="mt-1 text-center">{item.label}</span>
             </button>
           );
         })}

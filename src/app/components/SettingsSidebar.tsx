@@ -13,6 +13,7 @@ const settingItems = [
   'Email Schedules',
   'Variables',
   'Semantic View',
+  'PRD Agent',
   'Slideshows',
   'Alerts',
 ];

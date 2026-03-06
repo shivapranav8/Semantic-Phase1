@@ -258,41 +258,120 @@ export default function Home() {
                 <table className="w-full">
                   <thead className="border-b border-neutral-200">
                     <tr>
+                      <th className="text-left py-3 px-4 text-sm font-medium text-neutral-900">View Name</th>
                       <th className="text-left py-3 px-4 text-sm font-medium text-neutral-900">Description</th>
                       <th className="text-left py-3 px-4 text-sm font-medium text-neutral-900">Last Modified</th>
                       <th className="text-left py-3 px-4 text-sm font-medium text-neutral-900">Tags</th>
                     </tr>
                   </thead>
                   <tbody>
-                    <tr className="border-b border-neutral-100 hover:bg-neutral-50">
-                      <td className="py-3 px-4 text-sm text-neutral-700"></td>
+                    <tr className="border-b border-neutral-100 hover:bg-neutral-50 cursor-pointer">
+                      <td className="py-3 px-4">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 bg-blue-100 rounded flex items-center justify-center">
+                            <Database className="w-4 h-4 text-blue-600" />
+                          </div>
+                          <span className="text-sm font-medium text-neutral-900">Sales Analytics</span>
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 text-sm text-neutral-700">Comprehensive sales data with customer insights and revenue metrics</td>
                       <td className="py-3 px-4 text-sm text-neutral-600">13 days ago</td>
-                      <td className="py-3 px-4 text-sm text-neutral-600"></td>
+                      <td className="py-3 px-4">
+                        <div className="flex gap-2">
+                          <span className="px-2 py-1 bg-blue-100 text-blue-700 text-xs rounded">Sales</span>
+                          <span className="px-2 py-1 bg-green-100 text-green-700 text-xs rounded">Revenue</span>
+                        </div>
+                      </td>
                     </tr>
-                    <tr className="border-b border-neutral-100 hover:bg-neutral-50">
-                      <td className="py-3 px-4 text-sm text-neutral-700"></td>
+                    <tr className="border-b border-neutral-100 hover:bg-neutral-50 cursor-pointer">
+                      <td className="py-3 px-4">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 bg-purple-100 rounded flex items-center justify-center">
+                            <BarChart3 className="w-4 h-4 text-purple-600" />
+                          </div>
+                          <span className="text-sm font-medium text-neutral-900">Customer Metrics</span>
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 text-sm text-neutral-700">Track customer behavior, retention, and engagement patterns</td>
                       <td className="py-3 px-4 text-sm text-neutral-600">17 days ago</td>
-                      <td className="py-3 px-4 text-sm text-neutral-600"></td>
+                      <td className="py-3 px-4">
+                        <div className="flex gap-2">
+                          <span className="px-2 py-1 bg-purple-100 text-purple-700 text-xs rounded">Customer</span>
+                          <span className="px-2 py-1 bg-orange-100 text-orange-700 text-xs rounded">Analytics</span>
+                        </div>
+                      </td>
                     </tr>
-                    <tr className="border-b border-neutral-100 hover:bg-neutral-50">
-                      <td className="py-3 px-4 text-sm text-neutral-700"></td>
+                    <tr className="border-b border-neutral-100 hover:bg-neutral-50 cursor-pointer">
+                      <td className="py-3 px-4">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 bg-green-100 rounded flex items-center justify-center">
+                            <PieChart className="w-4 h-4 text-green-600" />
+                          </div>
+                          <span className="text-sm font-medium text-neutral-900">Product Performance</span>
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 text-sm text-neutral-700">Monitor product sales, inventory levels, and performance trends</td>
                       <td className="py-3 px-4 text-sm text-neutral-600">6 days ago</td>
-                      <td className="py-3 px-4 text-sm text-neutral-600"></td>
+                      <td className="py-3 px-4">
+                        <div className="flex gap-2">
+                          <span className="px-2 py-1 bg-green-100 text-green-700 text-xs rounded">Product</span>
+                          <span className="px-2 py-1 bg-yellow-100 text-yellow-700 text-xs rounded">Inventory</span>
+                        </div>
+                      </td>
                     </tr>
-                    <tr className="border-b border-neutral-100 hover:bg-neutral-50">
-                      <td className="py-3 px-4 text-sm text-neutral-700"></td>
+                    <tr className="border-b border-neutral-100 hover:bg-neutral-50 cursor-pointer">
+                      <td className="py-3 px-4">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 bg-red-100 rounded flex items-center justify-center">
+                            <TableProperties className="w-4 h-4 text-red-600" />
+                          </div>
+                          <span className="text-sm font-medium text-neutral-900">Financial Reports</span>
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 text-sm text-neutral-700">Financial data including P&L, balance sheets, and expense tracking</td>
                       <td className="py-3 px-4 text-sm text-neutral-600">13 days ago</td>
-                      <td className="py-3 px-4 text-sm text-neutral-600"></td>
+                      <td className="py-3 px-4">
+                        <div className="flex gap-2">
+                          <span className="px-2 py-1 bg-red-100 text-red-700 text-xs rounded">Finance</span>
+                          <span className="px-2 py-1 bg-indigo-100 text-indigo-700 text-xs rounded">Reports</span>
+                        </div>
+                      </td>
                     </tr>
-                    <tr className="border-b border-neutral-100 hover:bg-neutral-50">
-                      <td className="py-3 px-4 text-sm text-neutral-700"></td>
+                    <tr className="border-b border-neutral-100 hover:bg-neutral-50 cursor-pointer">
+                      <td className="py-3 px-4">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 bg-indigo-100 rounded flex items-center justify-center">
+                            <LayoutDashboard className="w-4 h-4 text-indigo-600" />
+                          </div>
+                          <span className="text-sm font-medium text-neutral-900">Operations Dashboard</span>
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 text-sm text-neutral-700">Real-time operational metrics and KPIs for business monitoring</td>
                       <td className="py-3 px-4 text-sm text-neutral-600">13 days ago</td>
-                      <td className="py-3 px-4 text-sm text-neutral-600"></td>
+                      <td className="py-3 px-4">
+                        <div className="flex gap-2">
+                          <span className="px-2 py-1 bg-indigo-100 text-indigo-700 text-xs rounded">Operations</span>
+                          <span className="px-2 py-1 bg-pink-100 text-pink-700 text-xs rounded">KPI</span>
+                        </div>
+                      </td>
                     </tr>
-                    <tr className="border-b border-neutral-100 hover:bg-neutral-50">
-                      <td className="py-3 px-4 text-sm text-neutral-700"></td>
+                    <tr className="border-b border-neutral-100 hover:bg-neutral-50 cursor-pointer">
+                      <td className="py-3 px-4">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 bg-teal-100 rounded flex items-center justify-center">
+                            <List className="w-4 h-4 text-teal-600" />
+                          </div>
+                          <span className="text-sm font-medium text-neutral-900">Support Tickets</span>
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 text-sm text-neutral-700">Customer support ticket tracking and resolution analytics</td>
                       <td className="py-3 px-4 text-sm text-neutral-600">17 days ago</td>
-                      <td className="py-3 px-4 text-sm text-neutral-600"></td>
+                      <td className="py-3 px-4">
+                        <div className="flex gap-2">
+                          <span className="px-2 py-1 bg-teal-100 text-teal-700 text-xs rounded">Support</span>
+                          <span className="px-2 py-1 bg-cyan-100 text-cyan-700 text-xs rounded">Service</span>
+                        </div>
+                      </td>
                     </tr>
                   </tbody>
                 </table>
