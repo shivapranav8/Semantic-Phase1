@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router';
-import { ArrowLeft, Save, Plus, Trash2, Search, Edit2, TrendingUp, TrendingDown, Minus, X, Upload, File } from 'lucide-react';
+import { ArrowLeft, Save, Plus, Trash2, Search, Edit2, TrendingUp, TrendingDown, Minus, X, Upload, File, Sparkles, Wand2, Check, Zap } from 'lucide-react';
 import { TopBar } from '../components/TopBar';
 import { Sidebar } from '../components/Sidebar';
 import { useSemanticLayer } from '../context/SemanticLayerContext';
@@ -12,7 +12,7 @@ export default function SemanticLayerDetail() {
   const [activeTab, setActiveTab] = useState<'overview' | 'general' | 'relationships' | 'questions' | 'tables' | 'metrics' | 'glossary'>('overview');
   const [activeAttributeTab, setActiveAttributeTab] = useState<'entities' | 'dimensions' | 'measures' | 'filters' | 'time' | 'formulas' | 'aggregate'>('entities');
   const [activeMetricsTab, setActiveMetricsTab] = useState<'aggregate' | 'kpis'>('aggregate');
-  
+
   const layer = getSemanticLayer(id || '');
 
   const [generalInstruction, setGeneralInstruction] = useState(layer?.generalInstruction || '');
@@ -85,6 +85,7 @@ export default function SemanticLayerDetail() {
   const [sidePaneType, setSidePaneType] = useState<'entity' | 'dimension' | 'measure' | 'formula' | 'hierarchy' | 'aggregateFormula' | 'kpi' | 'relationship' | 'timeDimension' | null>(null);
   const [editingItem, setEditingItem] = useState<any>(null);
   const [editingIndex, setEditingIndex] = useState<number>(-1);
+  const [exprValidation, setExprValidation] = useState<{ valid: boolean; message: string } | null>(null);
 
   // Relationship state
   const [relationships, setRelationships] = useState(layer?.relationships || []);
@@ -246,7 +247,7 @@ export default function SemanticLayerDetail() {
   ]);
 
   const currentTable = tables.find(t => t.name === selectedTable);
-  const filteredTables = tables.filter(t => 
+  const filteredTables = tables.filter(t =>
     t.name.toLowerCase().includes(tableSearchQuery.toLowerCase())
   );
 
@@ -264,7 +265,7 @@ export default function SemanticLayerDetail() {
       <div className="h-screen flex items-center justify-center">
         <div className="text-center">
           <h2 className="text-xl font-medium text-neutral-900 mb-2">Semantic View Not Found</h2>
-          <button 
+          <button
             onClick={() => navigate('/')}
             className="text-blue-600 hover:text-blue-800 text-sm font-medium"
           >
@@ -333,7 +334,7 @@ export default function SemanticLayerDetail() {
     if (type === 'relationship') {
       setRelationshipStep(1);
       setSelectedLookup(null);
-      setEditingItem({ description: '', synonym: '', cardinality: 'one-to-many' });
+      setEditingItem({ description: '', synonym: '', cardinality: 'one-to-many', joinType: 'left_outer' });
     } else {
       setEditingItem(item || getDefaultItem(type));
     }
@@ -348,14 +349,43 @@ export default function SemanticLayerDetail() {
     setEditingIndex(-1);
     setRelationshipStep(1);
     setSelectedLookup(null);
+    setExprValidation(null);
+  };
+
+  const validateExpression = (expr: string, type: string): { valid: boolean; message: string } => {
+    if (!expr.trim()) return { valid: false, message: 'Expression is required.' };
+    const aggPattern = /\b(SUM|COUNT|AVG|AVERAGE|MAX|MIN|COUNT_DISTINCT|COUNTD|MEDIAN)\s*\(/i;
+    const hasAgg = aggPattern.test(expr);
+    const hasDivision = /\//.test(expr);
+    const hasOperator = /[+\-*/]/.test(expr);
+    switch (type) {
+      case 'simple':
+        return hasAgg
+          ? { valid: true, message: '✓ Valid — uses an aggregation function.' }
+          : { valid: false, message: 'Simple metrics require an aggregation: SUM(), COUNT(), AVG(), MAX(), MIN(), COUNT_DISTINCT()' };
+      case 'ratio':
+        return hasDivision
+          ? { valid: true, message: '✓ Valid — numerator / denominator detected.' }
+          : { valid: false, message: 'Ratio metrics require a division ( / ) between numerator and denominator.' };
+      case 'derived':
+        return hasOperator
+          ? { valid: true, message: '✓ Valid — arithmetic across metrics detected.' }
+          : { valid: false, message: 'Derived metrics should combine other metrics with arithmetic operators (+, -, *, /).' };
+      case 'cumulative':
+        return hasAgg
+          ? { valid: true, message: '✓ Valid — uses an aggregation function.' }
+          : { valid: false, message: 'Cumulative metrics require an aggregation: SUM(), COUNT(), AVG(), MAX(), MIN()' };
+      default:
+        return { valid: true, message: '' };
+    }
   };
 
   // Generate suggested lookups based on selected tables
   const getSuggestedLookups = () => {
     if (!layer || !layer.columns) return [];
-    
+
     const lookups: Array<{ id: string; from: string; to: string; fromTable: string; toTable: string; fromColumn: string; toColumn: string }> = [];
-    
+
     // Add sample lookups first
     const sampleLookups = [
       {
@@ -413,16 +443,16 @@ export default function SemanticLayerDetail() {
         toColumn: 'CustomerID'
       }
     ];
-    
+
     lookups.push(...sampleLookups);
-    
+
     const sources = Object.keys(layer.columns);
-    
+
     // Generate lookups between tables within each data source
     sources.forEach(sourceId => {
       const tables = Object.keys(layer.columns[sourceId]);
       const sourceName = layer.dataSources.find(ds => ds === sourceId) || sourceId;
-      
+
       // Create lookups between each pair of tables
       for (let i = 0; i < tables.length; i++) {
         for (let j = i + 1; j < tables.length; j++) {
@@ -430,7 +460,7 @@ export default function SemanticLayerDetail() {
           const table2 = tables[j];
           const columns1 = layer.columns[sourceId][table1];
           const columns2 = layer.columns[sourceId][table2];
-          
+
           // Find potential foreign key relationships (columns with "id" in the name)
           columns1.forEach(col1 => {
             if (col1.toLowerCase().includes('id')) {
@@ -452,14 +482,14 @@ export default function SemanticLayerDetail() {
         }
       }
     });
-    
+
     return lookups;
   };
 
   // Generate multiple possible paths for a selected lookup
   const getAvailablePathsForLookup = (lookup: any) => {
     const paths = [];
-    
+
     // Sample paths for demonstration
     // Path 1: Direct connection
     paths.push({
@@ -472,7 +502,7 @@ export default function SemanticLayerDetail() {
       toColumn: lookup.toColumn,
       intermediateSteps: []
     });
-    
+
     // Path 2: Alternative column (if tables are the same base)
     if (lookup.fromTable === 'Accounts' && lookup.toTable === 'Opportunities') {
       paths.push({
@@ -486,7 +516,7 @@ export default function SemanticLayerDetail() {
         intermediateSteps: []
       });
     }
-    
+
     // Path 3: Through intermediate table
     if (lookup.fromTable === 'Accounts' && lookup.toTable === 'Opportunities') {
       paths.push({
@@ -502,7 +532,7 @@ export default function SemanticLayerDetail() {
         ]
       });
     }
-    
+
     if (lookup.fromTable === 'Opportunities' && lookup.toTable === 'OpportunityLineItems') {
       paths.push({
         id: 'path_2',
@@ -515,7 +545,7 @@ export default function SemanticLayerDetail() {
         intermediateSteps: []
       });
     }
-    
+
     if (lookup.fromTable === 'Contacts' && lookup.toTable === 'Accounts') {
       paths.push({
         id: 'path_2',
@@ -528,7 +558,7 @@ export default function SemanticLayerDetail() {
         intermediateSteps: []
       });
     }
-    
+
     if (lookup.fromTable === 'Invoices' && lookup.toTable === 'Customers') {
       paths.push({
         id: 'path_2',
@@ -553,7 +583,7 @@ export default function SemanticLayerDetail() {
         ]
       });
     }
-    
+
     return paths;
   };
 
@@ -562,17 +592,17 @@ export default function SemanticLayerDetail() {
       case 'entity':
         return { columnName: '', keyType: 'primary', dataType: 'INTEGER', synonyms: '', description: '' };
       case 'dimension':
-        return { columnName: '', dataType: 'STRING', synonyms: '', description: '', isEnum: false, nullBehavior: '', units: '', keyType: 'none', compositeKeyGroup: '' };
+        return { columnName: '', dataType: 'STRING', synonyms: '', description: '', isEnum: false, nullBehavior: '', units: '', keyType: 'none', compositeKeyGroup: '', isHidden: false, minValue: '', maxValue: '', nullRate: '', distinctCount: '' };
       case 'measure':
-        return { columnName: '', dataType: 'DECIMAL', synonyms: '', description: '', units: '' };
+        return { columnName: '', dataType: 'DECIMAL', synonyms: '', description: '', units: '', isHidden: false, minValue: '', maxValue: '', nullRate: '' };
       case 'timeDimension':
         return { columnName: '', timeGranularity: 'Day', synonyms: '', description: '', format: '' };
       case 'formula':
-        return { name: '', expression: '', sentiment: 'neutral', goal: '', description: '' };
+        return { name: '', expression: '', sentiment: 'neutral', goalTarget: '', goalDirection: 'higher_is_better', description: '' };
       case 'hierarchy':
         return { name: '', levels: [''] };
       case 'aggregateFormula':
-        return { name: '', expression: '', description: '', format: '', sentiment: 'neutral', type: 'simple' };
+        return { name: '', expression: '', description: '', format: '', sentiment: 'neutral', type: 'simple', isNonAdditive: false, nonAdditiveDimensions: '' };
       case 'kpi':
         return { name: '', expression: '', tables: [], sentiment: 'neutral', target: '', description: '' };
       default:
@@ -597,6 +627,7 @@ export default function SemanticLayerDetail() {
           description: editingItem.description,
           synonym: editingItem.synonym,
           cardinality: editingItem.cardinality,
+          joinType: editingItem.joinType || 'left_outer',
         };
         setRelationships([...relationships, newRelationship]);
       }
@@ -661,7 +692,7 @@ export default function SemanticLayerDetail() {
     const updatedTables = tables.map(t => {
       if (t.id === currentTable.id) {
         const updatedTable = { ...t };
-        
+
         if (sidePaneType === 'dimension') {
           if (editingIndex >= 0) {
             updatedTable.dimensions[editingIndex] = editingItem;
@@ -687,7 +718,7 @@ export default function SemanticLayerDetail() {
             updatedTable.hierarchies = [...updatedTable.hierarchies, { ...editingItem, id: Date.now().toString() }];
           }
         }
-        
+
         return updatedTable;
       }
       return t;
@@ -721,7 +752,7 @@ export default function SemanticLayerDetail() {
     const updatedTables = tables.map(t => {
       if (t.id === currentTable.id) {
         const updatedTable = { ...t };
-        
+
         if (type === 'dimension') {
           updatedTable.dimensions = updatedTable.dimensions.filter((_, i) => i !== index);
         } else if (type === 'measure') {
@@ -731,7 +762,7 @@ export default function SemanticLayerDetail() {
         } else if (type === 'hierarchy') {
           updatedTable.hierarchies = updatedTable.hierarchies.filter((_, i) => i !== index);
         }
-        
+
         return updatedTable;
       }
       return t;
@@ -740,17 +771,157 @@ export default function SemanticLayerDetail() {
     setTables(updatedTables);
   };
 
+  // ─── AI Copilot ────────────────────────────────────────────────────────────
+  const [aiHelperOpen, setAiHelperOpen] = useState(false);
+  const [activeMetricsSubTab, setActiveMetricsSubTab] = useState<'typed' | 'aggregate' | 'kpis'>('typed');
+  const [aiSuggestions, setAiSuggestions] = useState<Array<{
+    id: string; type: string; title: string; description: string; action: string;
+    status: 'pending' | 'accepted' | 'rejected'; details?: any;
+  }>>([
+    // Side-pane form-fill suggestions
+    { id: 'sug_1', type: 'measure', title: 'Order Amount — auto configure', description: 'Detected monetary column. Suggest SUM aggregation with expr.', action: 'Set agg=sum, expr=order_amount', status: 'pending', details: { agg: 'sum', expr: 'order_amount', synonyms: 'total, amount, price', description: 'Total monetary value of the order' } },
+    { id: 'sug_2', type: 'dimension', title: 'Order Status — add sample values', description: 'Categorical column detected. Add sample values for AI grounding.', action: 'Set sampleValues=Completed,Pending,Cancelled', status: 'pending', details: { expr: 'order_status', sampleValues: 'Completed, Pending, Cancelled', synonyms: 'status, order state', description: 'Current status of the order' } },
+    { id: 'sug_3', type: 'time', title: 'Order Date — mark as partition', description: 'Date column should be marked as partition dimension.', action: 'Set expr=order_date, isPartition=true', status: 'pending', details: { expr: 'order_date', isPartition: true, synonyms: 'purchase date, transaction date', description: 'Date when the order was placed' } },
+    { id: 'sug_4', type: 'entity', title: 'Customer ID — foreign key entity', description: 'Column looks like a foreign key referencing the Customers table.', action: 'Create entity keyType=foreign, expr=customer_id', status: 'pending', details: { keyType: 'foreign', expr: 'customer_id', synonyms: 'customer, client', description: 'Foreign key linking order to the customer' } },
+    // Metrics suggestions
+    { id: 'sug_metric_1', type: 'metric', title: 'Total Revenue — Simple metric', description: 'Create a simple metric for order_amount with SUM aggregation.', action: 'metric type=simple, measure=order_amount', status: 'pending', details: { _target: 'aggregateFormula', id: 'ai_agg_rev', name: 'Total Revenue', expression: 'SUM(Order Amount)', format: '$0,0', sentiment: 'positive', type: 'simple', description: 'Total revenue from all orders', goal: '' } },
+    { id: 'sug_metric_2', type: 'metric', title: 'Avg Order Value — Derived metric', description: 'Derived: total_revenue / order_count.', action: 'metric type=derived, expr=total_revenue/order_count', status: 'pending', details: { _target: 'aggregateFormula', id: 'ai_agg_aov', name: 'Average Order Value', expression: 'SUM(Order Amount) / COUNT(DISTINCT Order ID)', format: '$0.00', sentiment: 'positive', type: 'derived', description: 'Average revenue per order', goal: '' } },
+    { id: 'sug_metric_3', type: 'metric', title: 'Revenue Growth KPI', description: 'Multi-table KPI comparing revenue period over period.', action: 'KPI: revenue YoY growth > 15%', status: 'pending', details: { _target: 'kpi', id: 'ai_kpi_growth', name: 'Revenue Growth', expression: '(SUM(Orders.Order Amount) - LAG(SUM(Orders.Order Amount), 1, 0)) / LAG(SUM(Orders.Order Amount), 1, 1)', tables: ['Orders'], sentiment: 'positive', target: '15%', description: 'Year-over-year revenue growth' } },
+    // Questions suggestions
+    { id: 'sug_q1', type: 'question', title: 'Total revenue this quarter?', description: 'Common business question answered by the Orders model.', action: 'Add question of type=query', status: 'pending', details: { _target: 'question', question: 'What is the total revenue this quarter?', type: 'query', content: "SELECT SUM(order_amount) FROM orders WHERE order_date >= DATE_TRUNC('quarter', CURRENT_DATE)" } },
+    { id: 'sug_q2', type: 'question', title: 'Which regions have the highest sales?', description: 'Segmentation question useful for business analysts.', action: 'Add question of type=query', status: 'pending', details: { _target: 'question', question: 'Which regions have the highest sales?', type: 'query', content: 'SELECT region, SUM(order_amount) FROM orders GROUP BY region ORDER BY 2 DESC' } },
+    // Glossary suggestions
+    { id: 'sug_g1', type: 'glossary', title: 'New Customer', description: 'Customer who placed their first order in the current reporting period.', action: 'Add glossary term', status: 'pending', details: { _target: 'glossary', id: 'ai_g_new_customer', term: 'New Customer', definition: 'Customer with first order placed within the current reporting period', sql: '' } },
+    { id: 'sug_g2', type: 'glossary', title: 'Active Customer', description: 'Customer who placed at least one order in the last 90 days.', action: 'Add glossary term', status: 'pending', details: { _target: 'glossary', id: 'ai_g_active_customer', term: 'Active Customer', definition: 'Customer who has placed at least one order in the last 90 days', sql: 'COUNT(order_id WHERE order_date >= DATEADD(day,-90,TODAY())) > 0' } },
+    // Relationship suggestions
+    { id: 'sug_rel_1', type: 'relationship', title: 'Orders → Customers (many-to-one)', description: 'Each order belongs to one customer. Join on customer_id.', action: 'Add LEFT OUTER join: Orders.customer_id → Customers.customer_id', status: 'pending', details: { _target: 'relationship', id: 'rel_orders_customers', from: 'Orders.customer_id → Customers.customer_id', fromTable: 'Orders', toTable: 'Customers', fromColumn: 'customer_id', toColumn: 'customer_id', cardinality: 'many_to_one', joinType: 'left_outer', synonym: 'placed by', description: 'Links each order to the customer who placed it.' } },
+    { id: 'sug_rel_2', type: 'relationship', title: 'Orders → Products (many-to-one)', description: 'Each order line contains one product. Join on product_id.', action: 'Add LEFT OUTER join: Orders.product_id → Products.product_id', status: 'pending', details: { _target: 'relationship', id: 'rel_orders_products', from: 'Orders.product_id → Products.product_id', fromTable: 'Orders', toTable: 'Products', fromColumn: 'product_id', toColumn: 'product_id', cardinality: 'many_to_one', joinType: 'left_outer', synonym: 'contains', description: 'Links each order line to the product purchased.' } },
+    { id: 'sug_rel_3', type: 'relationship', title: 'Orders → Regions (many-to-one)', description: 'Each order ships to one region. Join on region_id.', action: 'Add LEFT OUTER join: Orders.region_id → Regions.region_id', status: 'pending', details: { _target: 'relationship', id: 'rel_orders_regions', from: 'Orders.region_id → Regions.region_id', fromTable: 'Orders', toTable: 'Regions', fromColumn: 'region_id', toColumn: 'region_id', cardinality: 'many_to_one', joinType: 'left_outer', synonym: 'shipped to', description: 'Links each order to the shipping region.' } },
+    { id: 'sug_rel_4', type: 'relationship', title: 'Customers → Orders (one-to-many)', description: 'One customer can place many orders. Useful for CLV analysis.', action: 'Add LEFT OUTER join: Customers.customer_id → Orders.customer_id', status: 'pending', details: { _target: 'relationship', id: 'rel_customers_orders', from: 'Customers.customer_id → Orders.customer_id', fromTable: 'Customers', toTable: 'Orders', fromColumn: 'customer_id', toColumn: 'customer_id', cardinality: 'one_to_many', joinType: 'left_outer', synonym: 'has orders', description: 'Links a customer to all their orders for lifetime value analysis.' } },
+    // General instruction suggestions
+    { id: 'sug_gen_1', type: 'general', title: 'Set Domain to "Sales & Revenue"', description: 'Detected order-related tables.', action: 'Set domain=Sales & Revenue', status: 'pending', details: { viewDomain: 'Sales & Revenue', viewDomainTags: 'Sales, Operations, Revenue' } },
+    { id: 'sug_gen_2', type: 'general', title: 'Add Business Description', description: 'Auto-generated description based on your tables.', action: 'Fill businessDescription', status: 'pending', details: { businessDescription: 'This semantic view covers end-to-end order analytics — from customer acquisition through fulfilment. Provides revenue, order volume, and customer-level insights.' } },
+    { id: 'sug_gen_3', type: 'general', title: 'Set Primary Audience to "Business Analysts"', description: 'Based on the metrics and questions defined.', action: 'Set primaryAudience=Business Analysts', status: 'pending', details: { primaryAudience: 'Business Analysts' } },
+    { id: 'sug_gen_4', type: 'general', title: 'Add General Instruction for AI grounding', description: 'Standard instruction to help the AI answer more accurately.', action: 'Set generalInstruction', status: 'pending', details: { generalInstruction: 'Use this semantic view for all order and revenue-related questions. Always filter by date range when aggregating revenue. Treat "Total Revenue" as the primary KPI.' } },
+  ]);
+
+  // Auto-fill mock data per pane type
+  const getAiAutoFill = (type: string | null): any => {
+    const fills: Record<string, any> = {
+      entity: { columnName: 'Customer ID', keyType: 'foreign', dataType: 'INTEGER', expr: 'customer_id', synonyms: 'customer, client id', description: 'Foreign key linking order to the customer' },
+      dimension: { columnName: 'Order Status', dataType: 'STRING', expr: 'order_status', sampleValues: 'Completed, Pending, Cancelled', synonyms: 'status, order state', description: 'Current lifecycle status of the order' },
+      measure: { columnName: 'Order Amount', dataType: 'DECIMAL', agg: 'sum', expr: 'order_amount', synonyms: 'total, revenue, price', description: 'Total monetary value of the order' },
+      timeDimension: { columnName: 'Order Date', dataType: 'DATE', expr: 'order_date', isPartition: true, synonyms: 'purchase date, created at', description: 'Date when the order was placed' },
+      aggregateFormula: { name: 'Average Order Value', expression: 'SUM(Order Amount) / COUNT(DISTINCT Order ID)', description: 'Average revenue per order', format: '$0.00', sentiment: 'positive', goal: '$250', type: 'ratio' },
+      kpi: { name: 'Revenue Growth', expression: '(SUM(Orders.Order Amount) - LAG(SUM(Orders.Order Amount))) / LAG(SUM(Orders.Order Amount))', tables: ['Orders'], sentiment: 'positive', target: '15%', description: 'Year-over-year revenue growth rate' },
+      relationship: { synonym: 'places', description: 'A customer can place multiple orders' },
+    };
+    return fills[type || ''] || {};
+  };
+
+  // Accept handler: pushes into state for metric/question/glossary/general, or fills the form
+  const handleAcceptSuggestion = (sug: any) => {
+    setAiSuggestions(prev => prev.map(s => s.id === sug.id ? { ...s, status: 'accepted' } : s));
+    if (!sug.details) return;
+    const { _target, ...data } = sug.details as any;
+    if (_target === 'relationship') {
+      setRelationships(prev => [...prev, { ...data, id: data.id + '_' + Date.now() }]);
+    } else if (_target === 'aggregateFormula') {
+      setAggregateFormulas(prev => [...prev, { ...data, id: data.id + '_' + Date.now() }]);
+    } else if (_target === 'kpi') {
+      setKpis(prev => [...prev, { ...data, id: data.id + '_' + Date.now() }]);
+    } else if (_target === 'question') {
+      setSampleQuestions(prev => [...prev, { ...data, id: 'q_' + Date.now() }]);
+    } else if (_target === 'glossary') {
+      setGlossaryTerms(prev => [...prev, { ...data, id: 'g_' + Date.now() }]);
+    } else if (sug.type === 'general') {
+      if (data.viewDomain !== undefined) setViewDomain(data.viewDomain);
+      if (data.viewDomainTags !== undefined) setViewDomainTags(data.viewDomainTags);
+      if (data.businessDescription !== undefined) setBusinessDescription(data.businessDescription);
+      if (data.primaryAudience !== undefined) setPrimaryAudience(data.primaryAudience);
+      if (data.generalInstruction !== undefined) setGeneralInstruction(data.generalInstruction);
+    } else if (sidePaneOpen && editingItem) {
+      setEditingItem((prev: any) => ({ ...prev, ...data }));
+    }
+  };
+
+  const filteredAiSuggestions = aiSuggestions.filter(s => {
+    if (activeTab === 'overview') return false;
+    if (sidePaneOpen && sidePaneType) {
+      if (sidePaneType === 'measure') return s.type === 'measure';
+      if (sidePaneType === 'dimension') return s.type === 'dimension';
+      if (sidePaneType === 'timeDimension') return s.type === 'time';
+      if (sidePaneType === 'entity') return s.type === 'entity';
+      if (sidePaneType === 'aggregateFormula' || sidePaneType === 'kpi') return s.type === 'metric';
+      return false;
+    }
+    if (activeTab === 'metrics') return s.type === 'metric';
+    if (activeTab === 'questions') return s.type === 'question';
+    if (activeTab === 'glossary') return s.type === 'glossary';
+    if (activeTab === 'general') return s.type === 'general';
+    if (activeTab === 'relationships') return s.type === 'relationship';
+    return ['measure', 'dimension', 'time', 'entity'].includes(s.type);
+  });
+
+  const renderAiCopilotBody = (isEmbedded = false) => {
+    const sugs = filteredAiSuggestions;
+    if (isEmbedded && sugs.length === 0) return null;
+    return (
+      <div className={`overflow-y-auto ${isEmbedded ? 'mt-6 border-t border-neutral-200 pt-4 px-1' : 'p-4'} space-y-3`} style={{ maxHeight: isEmbedded ? 'none' : 'calc(100vh - 220px)' }}>
+        {isEmbedded && (
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-violet-600" />
+              <h4 className="text-sm font-semibold text-neutral-900">AI Suggestions</h4>
+            </div>
+            <span className="text-xs bg-violet-100 text-violet-700 px-2 py-0.5 rounded-full">{sugs.filter(s => s.status === 'pending').length} pending</span>
+          </div>
+        )}
+        <div className="space-y-2">
+          {sugs.map(sug => (
+            <div key={sug.id} className={`border rounded-lg p-3 transition-all ${sug.status === 'accepted' ? 'border-green-200 bg-green-50' : sug.status === 'rejected' ? 'border-neutral-200 bg-neutral-50 opacity-50' : 'border-neutral-200 hover:border-violet-200 hover:bg-violet-50/30'}`}>
+              <div className="flex items-start gap-2 mb-1">
+                <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium ${sug.type === 'measure' ? 'bg-orange-100 text-orange-700' : sug.type === 'dimension' ? 'bg-cyan-100 text-cyan-700' : sug.type === 'metric' ? 'bg-green-100 text-green-700' : sug.type === 'time' ? 'bg-blue-100 text-blue-700' : sug.type === 'question' ? 'bg-yellow-100 text-yellow-700' : sug.type === 'glossary' ? 'bg-pink-100 text-pink-700' : sug.type === 'relationship' ? 'bg-indigo-100 text-indigo-700' : 'bg-violet-100 text-violet-700'}`}>{sug.type}</span>
+                {sug.status === 'accepted' && <Check className="w-3.5 h-3.5 text-green-600 mt-0.5" />}
+              </div>
+              <p className="text-sm font-medium text-neutral-800">{sug.title}</p>
+              <p className="text-xs text-neutral-500 mt-0.5">{sug.description}</p>
+              <p className="text-xs text-neutral-400 mt-1 font-mono bg-neutral-100 px-2 py-0.5 rounded">{sug.action}</p>
+              {sug.status === 'pending' && (
+                <div className="flex gap-2 mt-2">
+                  <button onClick={() => handleAcceptSuggestion(sug)} className="flex-1 bg-green-600 text-white px-3 py-1.5 rounded text-xs font-medium hover:bg-green-700 transition-colors flex items-center justify-center gap-1">
+                    <Check className="w-3.5 h-3.5" /> Accept
+                  </button>
+                  <button onClick={() => setAiSuggestions(prev => prev.map(s => s.id === sug.id ? { ...s, status: 'rejected' } : s))} className="flex-1 bg-white text-neutral-600 border border-neutral-300 px-3 py-1.5 rounded text-xs font-medium hover:bg-neutral-50 transition-colors flex items-center justify-center gap-1">
+                    <X className="w-3.5 h-3.5" /> Reject
+                  </button>
+                </div>
+              )}
+              {sug.status !== 'pending' && (
+                <button onClick={() => setAiSuggestions(prev => prev.map(s => s.id === sug.id ? { ...s, status: 'pending' } : s))} className="mt-1 text-xs text-violet-600 hover:text-violet-700 font-medium">Undo</button>
+              )}
+            </div>
+          ))}
+        </div>
+        {sugs.length === 0 && !isEmbedded && (
+          <p className="text-sm text-neutral-500 text-center py-6">No AI suggestions for this context.</p>
+        )}
+      </div>
+    );
+  };
+
   return (
-    <div className="h-screen flex flex-col bg-white">
+    <>
+      <div className="h-screen flex flex-col bg-white">
       <TopBar />
       <div className="flex flex-1 overflow-hidden">
         <Sidebar activeItem="Settings" />
-        
+
         <div className="flex-1 flex flex-col">
           {/* Header */}
           <div className="bg-neutral-200 border-b border-neutral-300 px-6 py-4">
             <div className="flex items-center gap-4 mb-2">
-              <button 
+              <button
                 onClick={() => navigate('/')}
                 className="text-neutral-600 hover:text-neutral-900 transition-colors"
               >
@@ -773,7 +944,7 @@ export default function SemanticLayerDetail() {
                   />
                 </div>
               </div>
-              <button 
+              <button
                 onClick={handleSave}
                 className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition-colors text-sm font-medium flex items-center gap-2"
               >
@@ -788,71 +959,64 @@ export default function SemanticLayerDetail() {
             <div className="px-6 flex gap-6">
               <button
                 onClick={() => setActiveTab('overview')}
-                className={`py-3 text-sm font-medium border-b-2 transition-colors ${
-                  activeTab === 'overview'
+                className={`py-3 text-sm font-medium border-b-2 transition-colors ${activeTab === 'overview'
                     ? 'border-blue-600 text-blue-600'
                     : 'border-transparent text-neutral-600 hover:text-neutral-900'
-                }`}
+                  }`}
               >
                 Overview
               </button>
               <button
                 onClick={() => setActiveTab('general')}
-                className={`py-3 text-sm font-medium border-b-2 transition-colors ${
-                  activeTab === 'general'
+                className={`py-3 text-sm font-medium border-b-2 transition-colors ${activeTab === 'general'
                     ? 'border-blue-600 text-blue-600'
                     : 'border-transparent text-neutral-600 hover:text-neutral-900'
-                }`}
+                  }`}
               >
                 General Instructions
               </button>
               <button
                 onClick={() => setActiveTab('tables')}
-                className={`py-3 text-sm font-medium border-b-2 transition-colors ${
-                  activeTab === 'tables'
+                className={`py-3 text-sm font-medium border-b-2 transition-colors ${activeTab === 'tables'
                     ? 'border-blue-600 text-blue-600'
                     : 'border-transparent text-neutral-600 hover:text-neutral-900'
-                }`}
+                  }`}
               >
                 Tables
               </button>
               <button
                 onClick={() => setActiveTab('relationships')}
-                className={`py-3 text-sm font-medium border-b-2 transition-colors ${
-                  activeTab === 'relationships'
+                className={`py-3 text-sm font-medium border-b-2 transition-colors ${activeTab === 'relationships'
                     ? 'border-blue-600 text-blue-600'
                     : 'border-transparent text-neutral-600 hover:text-neutral-900'
-                }`}
+                  }`}
               >
                 Relationships
               </button>
               <button
                 onClick={() => setActiveTab('metrics')}
-                className={`py-3 text-sm font-medium border-b-2 transition-colors ${
-                  activeTab === 'metrics'
+                className={`py-3 text-sm font-medium border-b-2 transition-colors ${activeTab === 'metrics'
                     ? 'border-blue-600 text-blue-600'
                     : 'border-transparent text-neutral-600 hover:text-neutral-900'
-                }`}
+                  }`}
               >
                 Metrics
               </button>
               <button
                 onClick={() => setActiveTab('questions')}
-                className={`py-3 text-sm font-medium border-b-2 transition-colors ${
-                  activeTab === 'questions'
+                className={`py-3 text-sm font-medium border-b-2 transition-colors ${activeTab === 'questions'
                     ? 'border-blue-600 text-blue-600'
                     : 'border-transparent text-neutral-600 hover:text-neutral-900'
-                }`}
+                  }`}
               >
                 Sample Questions
               </button>
               <button
                 onClick={() => setActiveTab('glossary')}
-                className={`py-3 text-sm font-medium border-b-2 transition-colors ${
-                  activeTab === 'glossary'
+                className={`py-3 text-sm font-medium border-b-2 transition-colors ${activeTab === 'glossary'
                     ? 'border-blue-600 text-blue-600'
                     : 'border-transparent text-neutral-600 hover:text-neutral-900'
-                }`}
+                  }`}
               >
                 Glossary
               </button>
@@ -896,10 +1060,10 @@ export default function SemanticLayerDetail() {
                             strokeDasharray={`${2 * Math.PI * 56}`}
                             strokeDashoffset={`${2 * Math.PI * 56 * (1 - (
                               (tables.reduce((sum, t) => sum + t.dimensions.length + t.measures.length + t.formulas.length + t.hierarchies.length, 0) +
-                              aggregateFormulas.length +
-                              kpis.length +
-                              sampleQuestions.length +
-                              (generalInstruction ? 1 : 0)) / 50
+                                aggregateFormulas.length +
+                                kpis.length +
+                                sampleQuestions.length +
+                                (generalInstruction ? 1 : 0)) / 50
                             ))}`}
                             strokeLinecap="round"
                             className="transition-all duration-500"
@@ -910,10 +1074,10 @@ export default function SemanticLayerDetail() {
                             <div className="text-3xl font-bold text-blue-600">
                               {Math.round((
                                 (tables.reduce((sum, t) => sum + t.dimensions.length + t.measures.length + t.formulas.length + t.hierarchies.length, 0) +
-                                aggregateFormulas.length +
-                                kpis.length +
-                                sampleQuestions.length +
-                                (generalInstruction ? 1 : 0)) / 50 * 100
+                                  aggregateFormulas.length +
+                                  kpis.length +
+                                  sampleQuestions.length +
+                                  (generalInstruction ? 1 : 0)) / 50 * 100
                               ))}%
                             </div>
                             <div className="text-xs text-neutral-600">Complete</div>
@@ -926,25 +1090,25 @@ export default function SemanticLayerDetail() {
                         <h4 className="text-xl font-semibold text-neutral-900 mb-2">
                           {Math.round((
                             (tables.reduce((sum, t) => sum + t.dimensions.length + t.measures.length + t.formulas.length + t.hierarchies.length, 0) +
-                            aggregateFormulas.length +
-                            kpis.length +
-                            sampleQuestions.length +
-                            (generalInstruction ? 1 : 0)) / 50 * 100
+                              aggregateFormulas.length +
+                              kpis.length +
+                              sampleQuestions.length +
+                              (generalInstruction ? 1 : 0)) / 50 * 100
                           )) < 30 ? "Just Getting Started!" :
-                          Math.round((
-                            (tables.reduce((sum, t) => sum + t.dimensions.length + t.measures.length + t.formulas.length + t.hierarchies.length, 0) +
-                            aggregateFormulas.length +
-                            kpis.length +
-                            sampleQuestions.length +
-                            (generalInstruction ? 1 : 0)) / 50 * 100
-                          )) < 60 ? "Making Great Progress!" :
-                          Math.round((
-                            (tables.reduce((sum, t) => sum + t.dimensions.length + t.measures.length + t.formulas.length + t.hierarchies.length, 0) +
-                            aggregateFormulas.length +
-                            kpis.length +
-                            sampleQuestions.length +
-                            (generalInstruction ? 1 : 0)) / 50 * 100
-                          )) < 90 ? "Almost There!" : "Semantic View Master!"}
+                            Math.round((
+                              (tables.reduce((sum, t) => sum + t.dimensions.length + t.measures.length + t.formulas.length + t.hierarchies.length, 0) +
+                                aggregateFormulas.length +
+                                kpis.length +
+                                sampleQuestions.length +
+                                (generalInstruction ? 1 : 0)) / 50 * 100
+                            )) < 60 ? "Making Great Progress!" :
+                              Math.round((
+                                (tables.reduce((sum, t) => sum + t.dimensions.length + t.measures.length + t.formulas.length + t.hierarchies.length, 0) +
+                                  aggregateFormulas.length +
+                                  kpis.length +
+                                  sampleQuestions.length +
+                                  (generalInstruction ? 1 : 0)) / 50 * 100
+                              )) < 90 ? "Almost There!" : "Semantic View Master!"}
                         </h4>
                         <p className="text-sm text-neutral-600 mb-4">
                           You've configured {
@@ -983,7 +1147,7 @@ export default function SemanticLayerDetail() {
                           <span className="text-sm text-neutral-600">{generalInstruction ? '100%' : '0%'}</span>
                         </div>
                         <div className="w-full bg-neutral-200 rounded-full h-2">
-                          <div 
+                          <div
                             className="bg-green-500 h-2 rounded-full transition-all duration-500"
                             style={{ width: generalInstruction ? '100%' : '0%' }}
                           ></div>
@@ -994,10 +1158,9 @@ export default function SemanticLayerDetail() {
                       <div className="bg-white border border-neutral-300 rounded-lg p-4">
                         <div className="flex items-center justify-between mb-2">
                           <div className="flex items-center gap-3">
-                            <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
-                              tables.reduce((sum, t) => sum + t.dimensions.length + t.measures.length, 0) >= 10 ? 'bg-green-500' : 
-                              tables.reduce((sum, t) => sum + t.dimensions.length + t.measures.length, 0) > 0 ? 'bg-yellow-500' : 'bg-neutral-300'
-                            }`}>
+                            <div className={`w-6 h-6 rounded-full flex items-center justify-center ${tables.reduce((sum, t) => sum + t.dimensions.length + t.measures.length, 0) >= 10 ? 'bg-green-500' :
+                                tables.reduce((sum, t) => sum + t.dimensions.length + t.measures.length, 0) > 0 ? 'bg-yellow-500' : 'bg-neutral-300'
+                              }`}>
                               {tables.reduce((sum, t) => sum + t.dimensions.length + t.measures.length, 0) >= 10 && <span className="text-white text-sm">✓</span>}
                             </div>
                             <span className="font-medium text-neutral-900">Tables & Columns</span>
@@ -1007,10 +1170,9 @@ export default function SemanticLayerDetail() {
                           </span>
                         </div>
                         <div className="w-full bg-neutral-200 rounded-full h-2 mb-2">
-                          <div 
-                            className={`h-2 rounded-full transition-all duration-500 ${
-                              tables.reduce((sum, t) => sum + t.dimensions.length + t.measures.length, 0) >= 10 ? 'bg-green-500' : 'bg-yellow-500'
-                            }`}
+                          <div
+                            className={`h-2 rounded-full transition-all duration-500 ${tables.reduce((sum, t) => sum + t.dimensions.length + t.measures.length, 0) >= 10 ? 'bg-green-500' : 'bg-yellow-500'
+                              }`}
                             style={{ width: `${Math.min(100, Math.round(tables.reduce((sum, t) => sum + t.dimensions.length + t.measures.length, 0) / 10 * 100))}%` }}
                           ></div>
                         </div>
@@ -1023,10 +1185,9 @@ export default function SemanticLayerDetail() {
                       <div className="bg-white border border-neutral-300 rounded-lg p-4">
                         <div className="flex items-center justify-between mb-2">
                           <div className="flex items-center gap-3">
-                            <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
-                              (aggregateFormulas.length + kpis.length) >= 5 ? 'bg-green-500' : 
-                              (aggregateFormulas.length + kpis.length) > 0 ? 'bg-yellow-500' : 'bg-neutral-300'
-                            }`}>
+                            <div className={`w-6 h-6 rounded-full flex items-center justify-center ${(aggregateFormulas.length + kpis.length) >= 5 ? 'bg-green-500' :
+                                (aggregateFormulas.length + kpis.length) > 0 ? 'bg-yellow-500' : 'bg-neutral-300'
+                              }`}>
                               {(aggregateFormulas.length + kpis.length) >= 5 && <span className="text-white text-sm">✓</span>}
                             </div>
                             <span className="font-medium text-neutral-900">Metrics & KPIs</span>
@@ -1036,10 +1197,9 @@ export default function SemanticLayerDetail() {
                           </span>
                         </div>
                         <div className="w-full bg-neutral-200 rounded-full h-2 mb-2">
-                          <div 
-                            className={`h-2 rounded-full transition-all duration-500 ${
-                              (aggregateFormulas.length + kpis.length) >= 5 ? 'bg-green-500' : 'bg-yellow-500'
-                            }`}
+                          <div
+                            className={`h-2 rounded-full transition-all duration-500 ${(aggregateFormulas.length + kpis.length) >= 5 ? 'bg-green-500' : 'bg-yellow-500'
+                              }`}
                             style={{ width: `${Math.min(100, Math.round((aggregateFormulas.length + kpis.length) / 5 * 100))}%` }}
                           ></div>
                         </div>
@@ -1052,10 +1212,9 @@ export default function SemanticLayerDetail() {
                       <div className="bg-white border border-neutral-300 rounded-lg p-4">
                         <div className="flex items-center justify-between mb-2">
                           <div className="flex items-center gap-3">
-                            <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
-                              sampleQuestions.length >= 5 ? 'bg-green-500' : 
-                              sampleQuestions.length > 0 ? 'bg-yellow-500' : 'bg-neutral-300'
-                            }`}>
+                            <div className={`w-6 h-6 rounded-full flex items-center justify-center ${sampleQuestions.length >= 5 ? 'bg-green-500' :
+                                sampleQuestions.length > 0 ? 'bg-yellow-500' : 'bg-neutral-300'
+                              }`}>
                               {sampleQuestions.length >= 5 && <span className="text-white text-sm">✓</span>}
                             </div>
                             <span className="font-medium text-neutral-900">Sample Questions</span>
@@ -1065,10 +1224,9 @@ export default function SemanticLayerDetail() {
                           </span>
                         </div>
                         <div className="w-full bg-neutral-200 rounded-full h-2 mb-2">
-                          <div 
-                            className={`h-2 rounded-full transition-all duration-500 ${
-                              sampleQuestions.length >= 5 ? 'bg-green-500' : 'bg-yellow-500'
-                            }`}
+                          <div
+                            className={`h-2 rounded-full transition-all duration-500 ${sampleQuestions.length >= 5 ? 'bg-green-500' : 'bg-yellow-500'
+                              }`}
                             style={{ width: `${Math.min(100, Math.round(sampleQuestions.length / 5 * 100))}%` }}
                           ></div>
                         </div>
@@ -1089,7 +1247,7 @@ export default function SemanticLayerDetail() {
                           <div>
                             <div className="font-medium text-sm text-neutral-900">Add General Instructions</div>
                             <div className="text-xs text-neutral-600 mt-1">Provide context and guidelines for using this semantic view</div>
-                            <button 
+                            <button
                               onClick={() => setActiveTab('general')}
                               className="mt-2 text-xs text-blue-600 hover:text-blue-700 font-medium"
                             >
@@ -1104,7 +1262,7 @@ export default function SemanticLayerDetail() {
                           <div>
                             <div className="font-medium text-sm text-neutral-900">Configure More Columns</div>
                             <div className="text-xs text-neutral-600 mt-1">Add dimensions and measures to enrich your data model</div>
-                            <button 
+                            <button
                               onClick={() => setActiveTab('tables')}
                               className="mt-2 text-xs text-green-600 hover:text-green-700 font-medium"
                             >
@@ -1119,7 +1277,7 @@ export default function SemanticLayerDetail() {
                           <div>
                             <div className="font-medium text-sm text-neutral-900">Define Key Metrics</div>
                             <div className="text-xs text-neutral-600 mt-1">Create aggregate formulas and KPIs for better insights</div>
-                            <button 
+                            <button
                               onClick={() => setActiveTab('metrics')}
                               className="mt-2 text-xs text-purple-600 hover:text-purple-700 font-medium"
                             >
@@ -1134,7 +1292,7 @@ export default function SemanticLayerDetail() {
                           <div>
                             <div className="font-medium text-sm text-neutral-900">Add Sample Questions</div>
                             <div className="text-xs text-neutral-600 mt-1">Help users understand what they can ask</div>
-                            <button 
+                            <button
                               onClick={() => setActiveTab('questions')}
                               className="mt-2 text-xs text-yellow-600 hover:text-yellow-700 font-medium"
                             >
@@ -1143,20 +1301,20 @@ export default function SemanticLayerDetail() {
                           </div>
                         </div>
                       )}
-                      {generalInstruction && 
-                       tables.reduce((sum, t) => sum + t.dimensions.length + t.measures.length, 0) >= 10 &&
-                       (aggregateFormulas.length + kpis.length) >= 5 &&
-                       sampleQuestions.length >= 5 && (
-                        <div className="flex items-start gap-3 p-3 bg-green-50 border border-green-200 rounded">
-                          <div className="text-4xl mr-2">🎉</div>
-                          <div>
-                            <div className="font-medium text-sm text-neutral-900">Congratulations!</div>
-                            <div className="text-xs text-neutral-600 mt-1">
-                              You've completed all recommended steps. Your semantic view is ready to use!
+                      {generalInstruction &&
+                        tables.reduce((sum, t) => sum + t.dimensions.length + t.measures.length, 0) >= 10 &&
+                        (aggregateFormulas.length + kpis.length) >= 5 &&
+                        sampleQuestions.length >= 5 && (
+                          <div className="flex items-start gap-3 p-3 bg-green-50 border border-green-200 rounded">
+                            <div className="text-4xl mr-2">🎉</div>
+                            <div>
+                              <div className="font-medium text-sm text-neutral-900">Congratulations!</div>
+                              <div className="text-xs text-neutral-600 mt-1">
+                                You've completed all recommended steps. Your semantic view is ready to use!
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      )}
+                        )}
                     </div>
                   </div>
                 </div>
@@ -1312,11 +1470,11 @@ export default function SemanticLayerDetail() {
                   <p className="text-sm text-neutral-600 mb-6">
                     Define relationships between different data sources
                   </p>
-                  
+
                   {relationships.length === 0 ? (
                     <div className="border border-neutral-300 rounded-lg p-8 text-center">
                       <p className="text-sm text-neutral-600">No relationships defined yet</p>
-                      <button 
+                      <button
                         onClick={() => openSidePane('relationship')}
                         className="mt-4 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition-colors text-sm font-medium flex items-center gap-2 mx-auto"
                       >
@@ -1327,7 +1485,7 @@ export default function SemanticLayerDetail() {
                   ) : (
                     <div>
                       <div className="flex items-center justify-between mb-4">
-                        <button 
+                        <button
                           onClick={() => openSidePane('relationship')}
                           className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition-colors text-sm font-medium flex items-center gap-2"
                         >
@@ -1335,7 +1493,7 @@ export default function SemanticLayerDetail() {
                           Add Relationship
                         </button>
                       </div>
-                      
+
                       <div className="space-y-3">
                         {relationships.map((rel, index) => (
                           <div key={rel.id} className="border border-neutral-300 rounded-lg p-4">
@@ -1355,7 +1513,7 @@ export default function SemanticLayerDetail() {
                                   </span>
                                 )}
                               </div>
-                              <button 
+                              <button
                                 onClick={() => {
                                   setRelationships(relationships.filter((_, i) => i !== index));
                                 }}
@@ -1481,11 +1639,10 @@ export default function SemanticLayerDetail() {
                               <div className="flex-1">
                                 <h5 className="text-sm font-medium text-neutral-900">{q.question}</h5>
                                 <div className="flex items-center gap-2 flex-wrap mt-2">
-                                  <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
-                                    q.type === 'query'
+                                  <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${q.type === 'query'
                                       ? 'bg-blue-100 text-blue-800'
                                       : 'bg-green-100 text-green-800'
-                                  }`}>
+                                    }`}>
                                     {q.type === 'query' ? 'Query' : 'Report'}
                                   </span>
                                 </div>
@@ -1602,9 +1759,8 @@ export default function SemanticLayerDetail() {
                         {glossaryTerms.map((term, index) => (
                           <div
                             key={term.id}
-                            className={`bg-white hover:bg-neutral-50 transition-colors ${
-                              index < glossaryTerms.length - 1 ? 'border-b border-neutral-200' : ''
-                            }`}
+                            className={`bg-white hover:bg-neutral-50 transition-colors ${index < glossaryTerms.length - 1 ? 'border-b border-neutral-200' : ''
+                              }`}
                           >
                             <div className="grid grid-cols-12 gap-4 px-4 py-3 items-start">
                               <span className="col-span-2 text-sm font-medium text-neutral-900">{term.term}</span>
@@ -1652,11 +1808,10 @@ export default function SemanticLayerDetail() {
                         <button
                           key={table.id}
                           onClick={() => setSelectedTable(table.name)}
-                          className={`w-full text-left px-3 py-2.5 rounded mb-1 text-sm transition-colors ${
-                            selectedTable === table.name
+                          className={`w-full text-left px-3 py-2.5 rounded mb-1 text-sm transition-colors ${selectedTable === table.name
                               ? 'bg-blue-600 text-white'
                               : 'text-neutral-700 hover:bg-neutral-200'
-                          }`}
+                            }`}
                         >
                           {table.name}
                         </button>
@@ -1693,43 +1848,39 @@ export default function SemanticLayerDetail() {
                         </div>
                       </div>
 
-                      {/* Grain */}
-                      <div className="mb-6">
-                        <label className="block text-sm font-medium text-neutral-700 mb-2">
-                          Grain:
-                        </label>
-                        <input
-                          type="text"
-                          value={currentTable.grain}
-                          onChange={(e) => {
-                            const updatedTables = tables.map(t => 
-                              t.id === currentTable.id ? { ...t, grain: e.target.value } : t
-                            );
-                            setTables(updatedTables);
-                          }}
-                          className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                          placeholder="e.g., One row per placed order, one row per customer per day"
-                        />
-                        <p className="text-xs text-neutral-500 mt-1">What real-world event or entity does a single row represent? This helps the AI avoid wrong aggregations and double-counting.</p>
-                      </div>
-
                       {/* Description */}
-                      <div className="mb-8">
-                        <label className="block text-sm font-medium text-neutral-700 mb-2">
-                          Description:
-                        </label>
+                      <div className="mb-6">
+                        <label className="block text-sm font-medium text-neutral-700 mb-2">Description</label>
                         <textarea
                           value={currentTable.description}
                           onChange={(e) => {
-                            const updatedTables = tables.map(t => 
+                            const updatedTables = tables.map(t =>
                               t.id === currentTable.id ? { ...t, description: e.target.value } : t
                             );
                             setTables(updatedTables);
                           }}
                           rows={3}
                           className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
-                          placeholder="Enter table description..."
+                          placeholder="e.g., Contains all customer orders from the e-commerce platform, including status and amounts"
                         />
+                      </div>
+
+                      {/* Grain */}
+                      <div className="mb-8">
+                        <label className="block text-sm font-medium text-neutral-700 mb-2">Grain</label>
+                        <input
+                          type="text"
+                          value={currentTable.grain}
+                          onChange={(e) => {
+                            const updatedTables = tables.map(t =>
+                              t.id === currentTable.id ? { ...t, grain: e.target.value } : t
+                            );
+                            setTables(updatedTables);
+                          }}
+                          className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                          placeholder="One row represents..."
+                        />
+                        <p className="text-xs text-neutral-500 mt-1">Describe what a single row in this table represents — helps AI avoid wrong aggregations.</p>
                       </div>
 
 
@@ -1741,7 +1892,7 @@ export default function SemanticLayerDetail() {
                             <h4 className="text-lg font-medium text-neutral-900">Time Dimensions</h4>
                             <p className="text-xs text-neutral-500 mt-1">Date and time fields with granularity settings</p>
                           </div>
-                          <button 
+                          <button
                             onClick={() => openSidePane('timeDimension')}
                             className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition-colors text-sm font-medium flex items-center gap-2"
                           >
@@ -1749,7 +1900,7 @@ export default function SemanticLayerDetail() {
                             Add Time Dimension
                           </button>
                         </div>
-                        
+
                         {timeDimensions.length === 0 ? (
                           <div className="border border-neutral-300 rounded-lg p-8 text-center">
                             <p className="text-sm text-neutral-600">No time dimensions defined yet</p>
@@ -1766,14 +1917,13 @@ export default function SemanticLayerDetail() {
                                 <span className="col-span-1 text-sm font-medium text-neutral-700 text-center">Actions</span>
                               </div>
                             </div>
-                            
+
                             {/* Time Dimensions Table Rows */}
                             {timeDimensions.map((timeDimension, index) => (
-                              <div 
+                              <div
                                 key={timeDimension.id}
-                                className={`bg-white hover:bg-neutral-50 transition-colors cursor-pointer ${
-                                  index < timeDimensions.length - 1 ? 'border-b border-neutral-200' : ''
-                                }`}
+                                className={`bg-white hover:bg-neutral-50 transition-colors cursor-pointer ${index < timeDimensions.length - 1 ? 'border-b border-neutral-200' : ''
+                                  }`}
                                 onClick={() => openSidePane('timeDimension', timeDimension, index)}
                               >
                                 <div className="grid grid-cols-12 gap-4 px-4 py-3 items-center">
@@ -1786,7 +1936,7 @@ export default function SemanticLayerDetail() {
                                   <span className="col-span-3 text-sm text-neutral-600">{timeDimension.synonyms || '-'}</span>
                                   <span className="col-span-3 text-sm text-neutral-600 truncate">{timeDimension.description || '-'}</span>
                                   <div className="col-span-1 flex justify-center">
-                                    <button 
+                                    <button
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         deleteItem('timeDimension', index);
@@ -1807,7 +1957,7 @@ export default function SemanticLayerDetail() {
                       <div className="mb-8">
                         <div className="flex items-center justify-between mb-4">
                           <h4 className="text-lg font-medium text-neutral-900">Dimensions</h4>
-                          <button 
+                          <button
                             onClick={() => openSidePane('dimension')}
                             className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition-colors text-sm font-medium flex items-center gap-2"
                           >
@@ -1815,7 +1965,7 @@ export default function SemanticLayerDetail() {
                             Add Dimension
                           </button>
                         </div>
-                        
+
                         {currentTable.dimensions.length === 0 ? (
                           <div className="border border-neutral-300 rounded-lg p-8 text-center">
                             <p className="text-sm text-neutral-600">No dimensions defined yet</p>
@@ -1832,14 +1982,13 @@ export default function SemanticLayerDetail() {
                                 <span className="col-span-1 text-sm font-medium text-neutral-700 text-center">Actions</span>
                               </div>
                             </div>
-                            
+
                             {/* Dimensions Table Rows */}
                             {currentTable.dimensions.map((dimension, index) => (
-                              <div 
+                              <div
                                 key={dimension.id}
-                                className={`bg-white hover:bg-neutral-50 transition-colors cursor-pointer ${
-                                  index < currentTable.dimensions.length - 1 ? 'border-b border-neutral-200' : ''
-                                }`}
+                                className={`bg-white hover:bg-neutral-50 transition-colors cursor-pointer ${index < currentTable.dimensions.length - 1 ? 'border-b border-neutral-200' : ''
+                                  }`}
                                 onClick={() => openSidePane('dimension', dimension, index)}
                               >
                                 <div className="grid grid-cols-12 gap-4 px-4 py-3 items-center">
@@ -1862,7 +2011,7 @@ export default function SemanticLayerDetail() {
                                   <span className="col-span-3 text-sm text-neutral-600">{dimension.synonyms || '-'}</span>
                                   <span className="col-span-3 text-sm text-neutral-600 truncate">{dimension.description || '-'}</span>
                                   <div className="col-span-1 flex justify-center">
-                                    <button 
+                                    <button
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         deleteItem('dimension', index);
@@ -1886,7 +2035,7 @@ export default function SemanticLayerDetail() {
                             <h4 className="text-lg font-medium text-neutral-900">Measures</h4>
                             <p className="text-xs text-neutral-500 mt-1">Raw numeric fields that can be aggregated</p>
                           </div>
-                          <button 
+                          <button
                             onClick={() => openSidePane('measure')}
                             className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition-colors text-sm font-medium flex items-center gap-2"
                           >
@@ -1894,7 +2043,7 @@ export default function SemanticLayerDetail() {
                             Add Measure
                           </button>
                         </div>
-                        
+
                         {currentTable.measures.length === 0 ? (
                           <div className="border border-neutral-300 rounded-lg p-8 text-center">
                             <p className="text-sm text-neutral-600">No measures defined yet</p>
@@ -1911,14 +2060,13 @@ export default function SemanticLayerDetail() {
                                 <span className="col-span-1 text-sm font-medium text-neutral-700 text-center">Actions</span>
                               </div>
                             </div>
-                            
+
                             {/* Measures Table Rows */}
                             {currentTable.measures.map((measure, index) => (
-                              <div 
+                              <div
                                 key={measure.id}
-                                className={`bg-white hover:bg-neutral-50 transition-colors cursor-pointer ${
-                                  index < currentTable.measures.length - 1 ? 'border-b border-neutral-200' : ''
-                                }`}
+                                className={`bg-white hover:bg-neutral-50 transition-colors cursor-pointer ${index < currentTable.measures.length - 1 ? 'border-b border-neutral-200' : ''
+                                  }`}
                                 onClick={() => openSidePane('measure', measure, index)}
                               >
                                 <div className="grid grid-cols-12 gap-4 px-4 py-3 items-center">
@@ -1927,7 +2075,7 @@ export default function SemanticLayerDetail() {
                                   <span className="col-span-3 text-sm text-neutral-600">{measure.synonyms || '-'}</span>
                                   <span className="col-span-3 text-sm text-neutral-600 truncate">{measure.description || '-'}</span>
                                   <div className="col-span-1 flex justify-center">
-                                    <button 
+                                    <button
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         deleteItem('measure', index);
@@ -1951,7 +2099,7 @@ export default function SemanticLayerDetail() {
                             <h4 className="text-lg font-medium text-neutral-900">Formulas</h4>
                             <p className="text-xs text-neutral-500 mt-1">Calculated metrics with expressions</p>
                           </div>
-                          <button 
+                          <button
                             onClick={() => openSidePane('formula')}
                             className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition-colors text-sm font-medium flex items-center gap-2"
                           >
@@ -1959,7 +2107,7 @@ export default function SemanticLayerDetail() {
                             Add Formula
                           </button>
                         </div>
-                        
+
                         {currentTable.formulas.length === 0 ? (
                           <div className="border border-neutral-300 rounded-lg p-8 text-center">
                             <p className="text-sm text-neutral-600">No formulas defined yet</p>
@@ -1976,14 +2124,13 @@ export default function SemanticLayerDetail() {
                                 <span className="col-span-1 text-sm font-medium text-neutral-700 text-center">Actions</span>
                               </div>
                             </div>
-                            
+
                             {/* Formulas Table Rows */}
                             {currentTable.formulas.map((formula, index) => (
-                              <div 
+                              <div
                                 key={formula.id}
-                                className={`bg-white hover:bg-neutral-50 transition-colors cursor-pointer ${
-                                  index < currentTable.formulas.length - 1 ? 'border-b border-neutral-200' : ''
-                                }`}
+                                className={`bg-white hover:bg-neutral-50 transition-colors cursor-pointer ${index < currentTable.formulas.length - 1 ? 'border-b border-neutral-200' : ''
+                                  }`}
                                 onClick={() => openSidePane('formula', formula, index)}
                               >
                                 <div className="grid grid-cols-12 gap-4 px-4 py-3 items-center">
@@ -1999,9 +2146,9 @@ export default function SemanticLayerDetail() {
                                     )}
                                     <span className="text-sm text-neutral-600 capitalize">{formula.sentiment}</span>
                                   </div>
-                                  <span className="col-span-2 text-sm text-neutral-600">{formula.goal}</span>
+                                  <span className="col-span-2 text-sm text-neutral-600">{formula.goalTarget ? `${formula.goalTarget} · ${formula.goalDirection === 'lower_is_better' ? '↓ lower' : '↑ higher'}` : '—'}</span>
                                   <div className="col-span-1 flex justify-center">
-                                    <button 
+                                    <button
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         deleteItem('formula', index);
@@ -2023,7 +2170,7 @@ export default function SemanticLayerDetail() {
                       <div className="mb-8">
                         <div className="flex items-center justify-between mb-4">
                           <h4 className="text-lg font-medium text-neutral-900">Hierarchies</h4>
-                          <button 
+                          <button
                             onClick={() => openSidePane('hierarchy')}
                             className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition-colors text-sm font-medium flex items-center gap-2"
                           >
@@ -2031,7 +2178,7 @@ export default function SemanticLayerDetail() {
                             Add Hierarchy
                           </button>
                         </div>
-                        
+
                         {currentTable.hierarchies.length === 0 ? (
                           <div className="border border-neutral-300 rounded-lg p-8 text-center">
                             <p className="text-sm text-neutral-600">No hierarchies defined yet</p>
@@ -2039,14 +2186,14 @@ export default function SemanticLayerDetail() {
                         ) : (
                           <div className="space-y-3">
                             {currentTable.hierarchies.map((hierarchy, index) => (
-                              <div 
-                                key={hierarchy.id} 
+                              <div
+                                key={hierarchy.id}
                                 className="border border-neutral-300 rounded-lg p-4 hover:bg-neutral-50 cursor-pointer transition-colors"
                                 onClick={() => openSidePane('hierarchy', hierarchy, index)}
                               >
                                 <div className="flex items-start justify-between mb-3">
                                   <h5 className="text-sm font-medium text-neutral-900">{hierarchy.name}</h5>
-                                  <button 
+                                  <button
                                     onClick={(e) => {
                                       e.stopPropagation();
                                       deleteItem('hierarchy', index);
@@ -2083,13 +2230,22 @@ export default function SemanticLayerDetail() {
                         <h3 className="text-lg font-medium text-neutral-900">
                           {editingIndex >= 0 ? 'Edit' : 'Add'} {
                             sidePaneType === 'timeDimension' ? 'Time Dimension' :
+                            sidePaneType === 'typedMetric' ? 'Aggregate Formula' :
                             sidePaneType === 'aggregateFormula' ? 'Aggregate Formula' :
                             sidePaneType?.charAt(0).toUpperCase() + sidePaneType?.slice(1)
                           }
                         </h3>
-                        <button onClick={closeSidePane} className="text-neutral-500 hover:text-neutral-700">
-                          <X className="w-5 h-5" />
-                        </button>
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => setEditingItem((prev: any) => ({ ...prev, ...getAiAutoFill(sidePaneType) }))}
+                            className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-violet-700 bg-violet-50 border border-violet-200 rounded-lg hover:bg-violet-100 transition-colors"
+                          >
+                            <Wand2 className="w-3.5 h-3.5" /> Auto Generate
+                          </button>
+                          <button onClick={closeSidePane} className="text-neutral-500 hover:text-neutral-700">
+                            <X className="w-5 h-5" />
+                          </button>
+                        </div>
                       </div>
 
                       <div className="flex-1 overflow-y-auto p-6">
@@ -2205,6 +2361,50 @@ export default function SemanticLayerDetail() {
                                 className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
                                 placeholder="Describe this time dimension..."
                               />
+                            </div>
+                            <label className="flex items-center gap-3 cursor-pointer p-3 border border-neutral-200 rounded-lg hover:bg-neutral-50 transition-colors">
+                              <input
+                                type="checkbox"
+                                checked={editingItem?.isDefault || false}
+                                onChange={(e) => setEditingItem({ ...editingItem, isDefault: e.target.checked })}
+                                className="w-4 h-4 text-blue-600 border-neutral-300 rounded focus:ring-2 focus:ring-blue-500"
+                              />
+                              <div>
+                                <span className="text-sm font-medium text-neutral-700">Default Dimension</span>
+                                <p className="text-xs text-neutral-500 mt-0.5">Use as the primary time axis for default date filtering</p>
+                              </div>
+                            </label>
+
+                            {/* SCD Type II Validity */}
+                            <div className="border border-neutral-200 rounded-lg p-3 bg-neutral-50 space-y-2">
+                              <p className="text-sm font-medium text-neutral-700">SCD Type II Validity</p>
+                              <p className="text-xs text-neutral-500">For tables that track historical changes — mark which column holds the start/end of each row's validity window (e.g. customer address history).</p>
+                              <div className="flex gap-6 pt-1">
+                                <label className="flex items-center gap-2 cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={editingItem?.validityIsStart || false}
+                                    onChange={(e) => setEditingItem({ ...editingItem, validityIsStart: e.target.checked })}
+                                    className="w-4 h-4 text-blue-600 border-neutral-300 rounded focus:ring-2 focus:ring-blue-500"
+                                  />
+                                  <div>
+                                    <span className="text-sm text-neutral-700">valid_from</span>
+                                    <p className="text-xs text-neutral-400">Row became active on this date</p>
+                                  </div>
+                                </label>
+                                <label className="flex items-center gap-2 cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={editingItem?.validityIsEnd || false}
+                                    onChange={(e) => setEditingItem({ ...editingItem, validityIsEnd: e.target.checked })}
+                                    className="w-4 h-4 text-blue-600 border-neutral-300 rounded focus:ring-2 focus:ring-blue-500"
+                                  />
+                                  <div>
+                                    <span className="text-sm text-neutral-700">valid_to</span>
+                                    <p className="text-xs text-neutral-400">Row was replaced on this date</p>
+                                  </div>
+                                </label>
+                              </div>
                             </div>
                             <div>
                               <label className="block text-sm font-medium text-neutral-700 mb-2">Format</label>
@@ -2324,6 +2524,39 @@ export default function SemanticLayerDetail() {
                               </label>
                               <p className="text-xs text-neutral-500 mt-1 ml-6">Column has a fixed set of values — AI will only use values that exist in the data, never guess</p>
                             </div>
+                            <div>
+                              <label className="flex items-center gap-2 cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={editingItem?.isHidden || false}
+                                  onChange={(e) => setEditingItem({ ...editingItem, isHidden: e.target.checked })}
+                                  className="w-4 h-4 text-neutral-600 border-neutral-300 rounded focus:ring-2 focus:ring-blue-500"
+                                />
+                                <span className="text-sm font-medium text-neutral-700">Hide from AI</span>
+                              </label>
+                              <p className="text-xs text-neutral-500 mt-1 ml-6">Exclude from LLM context. Use for raw/internal columns — direct users to the named measure instead. Reduces schema noise (RSL-SQL, 2024: 83% column reduction improved accuracy).</p>
+                            </div>
+                            <div className="pt-2 border-t border-neutral-200">
+                              <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-3">Data Profile <span className="font-normal normal-case text-neutral-400">— helps AI avoid scale/range errors</span></p>
+                              <div className="grid grid-cols-2 gap-3">
+                                <div>
+                                  <label className="block text-xs font-medium text-neutral-600 mb-1">Min Value</label>
+                                  <input type="text" value={editingItem?.minValue || ''} onChange={(e) => setEditingItem({ ...editingItem, minValue: e.target.value })} className="w-full px-2 py-1.5 border border-neutral-300 rounded text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="e.g., 0" />
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-medium text-neutral-600 mb-1">Max Value</label>
+                                  <input type="text" value={editingItem?.maxValue || ''} onChange={(e) => setEditingItem({ ...editingItem, maxValue: e.target.value })} className="w-full px-2 py-1.5 border border-neutral-300 rounded text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="e.g., 100" />
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-medium text-neutral-600 mb-1">Null Rate %</label>
+                                  <input type="text" value={editingItem?.nullRate || ''} onChange={(e) => setEditingItem({ ...editingItem, nullRate: e.target.value })} className="w-full px-2 py-1.5 border border-neutral-300 rounded text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="e.g., 12%" />
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-medium text-neutral-600 mb-1">Distinct Count</label>
+                                  <input type="text" value={editingItem?.distinctCount || ''} onChange={(e) => setEditingItem({ ...editingItem, distinctCount: e.target.value })} className="w-full px-2 py-1.5 border border-neutral-300 rounded text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="e.g., 4 or 50k" />
+                                </div>
+                              </div>
+                            </div>
                           </div>
                         )}
 
@@ -2382,6 +2615,35 @@ export default function SemanticLayerDetail() {
                                 placeholder="Describe this measure..."
                               />
                             </div>
+                            <div>
+                              <label className="flex items-center gap-2 cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={editingItem?.isHidden || false}
+                                  onChange={(e) => setEditingItem({ ...editingItem, isHidden: e.target.checked })}
+                                  className="w-4 h-4 text-neutral-600 border-neutral-300 rounded focus:ring-2 focus:ring-blue-500"
+                                />
+                                <span className="text-sm font-medium text-neutral-700">Hide from AI</span>
+                              </label>
+                              <p className="text-xs text-neutral-500 mt-1 ml-6">Exclude this raw column — direct the AI to use the named measure instead.</p>
+                            </div>
+                            <div className="pt-2 border-t border-neutral-200">
+                              <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-3">Data Profile <span className="font-normal normal-case text-neutral-400">— prevents scale/range errors</span></p>
+                              <div className="grid grid-cols-2 gap-3">
+                                <div>
+                                  <label className="block text-xs font-medium text-neutral-600 mb-1">Min Value</label>
+                                  <input type="text" value={editingItem?.minValue || ''} onChange={(e) => setEditingItem({ ...editingItem, minValue: e.target.value })} className="w-full px-2 py-1.5 border border-neutral-300 rounded text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="e.g., 0" />
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-medium text-neutral-600 mb-1">Max Value</label>
+                                  <input type="text" value={editingItem?.maxValue || ''} onChange={(e) => setEditingItem({ ...editingItem, maxValue: e.target.value })} className="w-full px-2 py-1.5 border border-neutral-300 rounded text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="e.g., 1000000" />
+                                </div>
+                                <div className="col-span-2">
+                                  <label className="block text-xs font-medium text-neutral-600 mb-1">Null Rate %</label>
+                                  <input type="text" value={editingItem?.nullRate || ''} onChange={(e) => setEditingItem({ ...editingItem, nullRate: e.target.value })} className="w-full px-2 py-1.5 border border-neutral-300 rounded text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="e.g., 0% (never null for revenue)" />
+                                </div>
+                              </div>
+                            </div>
                           </div>
                         )}
 
@@ -2431,14 +2693,25 @@ export default function SemanticLayerDetail() {
                               </select>
                             </div>
                             <div>
-                              <label className="block text-sm font-medium text-neutral-700 mb-2">Goal</label>
+                              <label className="block text-sm font-medium text-neutral-700 mb-2">Goal Target</label>
                               <input
                                 type="text"
-                                value={editingItem?.goal || ''}
-                                onChange={(e) => setEditingItem({ ...editingItem, goal: e.target.value })}
+                                value={editingItem?.goalTarget || ''}
+                                onChange={(e) => setEditingItem({ ...editingItem, goalTarget: e.target.value })}
                                 className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                placeholder="e.g., $1M, 5%"
+                                placeholder="e.g., 1000000, 0.05"
                               />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium text-neutral-700 mb-2">Goal Direction</label>
+                              <select
+                                value={editingItem?.goalDirection || 'higher_is_better'}
+                                onChange={(e) => setEditingItem({ ...editingItem, goalDirection: e.target.value })}
+                                className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                              >
+                                <option value="higher_is_better">Higher is better</option>
+                                <option value="lower_is_better">Lower is better</option>
+                              </select>
                             </div>
                             <div>
                               <label className="block text-sm font-medium text-neutral-700 mb-2">Description</label>
@@ -2650,6 +2923,7 @@ export default function SemanticLayerDetail() {
                             </div>
                           </div>
                         )}
+                        {renderAiCopilotBody(true)}
                       </div>
 
                       <div className="px-6 py-4 border-t border-neutral-300 flex gap-3">
@@ -2682,186 +2956,184 @@ export default function SemanticLayerDetail() {
 
                     {/* Metrics Sub-tabs */}
                     <div className="border-b border-neutral-300 mb-6">
-                    <div className="flex gap-4">
-                      <button
-                        onClick={() => setActiveMetricsTab('aggregate')}
-                        className={`pb-2 text-sm font-medium border-b-2 transition-colors ${
-                          activeMetricsTab === 'aggregate'
-                            ? 'border-blue-600 text-blue-600'
-                            : 'border-transparent text-neutral-600 hover:text-neutral-900'
-                        }`}
-                      >
-                        Aggregate Formulas
-                      </button>
-                      <button
-                        onClick={() => setActiveMetricsTab('kpis')}
-                        className={`pb-2 text-sm font-medium border-b-2 transition-colors ${
-                          activeMetricsTab === 'kpis'
-                            ? 'border-blue-600 text-blue-600'
-                            : 'border-transparent text-neutral-600 hover:text-neutral-900'
-                        }`}
-                      >
-                        KPIs (Multi-Table)
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Aggregate Formulas Content */}
-                  {activeMetricsTab === 'aggregate' && (
-                    <div>
-                      <div className="flex items-center justify-between mb-4">
-                        <div>
-                          <h4 className="text-base font-medium text-neutral-900">Aggregate Formulas</h4>
-                          <p className="text-xs text-neutral-500 mt-1">Complex calculations across your data</p>
-                        </div>
-                        <button 
-                          onClick={() => openSidePane('aggregateFormula')}
-                          className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition-colors text-sm font-medium flex items-center gap-2"
+                      <div className="flex gap-4">
+                        <button
+                          onClick={() => setActiveMetricsTab('aggregate')}
+                          className={`pb-2 text-sm font-medium border-b-2 transition-colors ${activeMetricsTab === 'aggregate'
+                              ? 'border-blue-600 text-blue-600'
+                              : 'border-transparent text-neutral-600 hover:text-neutral-900'
+                            }`}
                         >
-                          <Plus className="w-4 h-4" />
-                          Add Aggregate Formula
+                          Aggregate Formula
+                        </button>
+                        <button
+                          onClick={() => setActiveMetricsTab('kpis')}
+                          className={`pb-2 text-sm font-medium border-b-2 transition-colors ${activeMetricsTab === 'kpis'
+                              ? 'border-blue-600 text-blue-600'
+                              : 'border-transparent text-neutral-600 hover:text-neutral-900'
+                            }`}
+                        >
+                          KPIs (Multi-Table)
                         </button>
                       </div>
-
-                      {aggregateFormulas.length === 0 ? (
-                        <div className="border border-neutral-300 rounded-lg p-8 text-center">
-                          <p className="text-sm text-neutral-600">No aggregate formulas defined yet</p>
-                        </div>
-                      ) : (
-                        <div className="space-y-3">
-                          {aggregateFormulas.map((formula, index) => (
-                            <div 
-                              key={formula.id} 
-                              className="border border-neutral-300 rounded-lg p-4 hover:bg-neutral-50 cursor-pointer transition-colors"
-                              onClick={(e) => {
-                                console.log('Opening aggregate formula:', formula);
-                                openSidePane('aggregateFormula', formula, index);
-                              }}
-                              role="button"
-                              tabIndex={0}
-                            >
-                              <div className="flex items-start justify-between mb-2">
-                                <div className="flex-1">
-                                  <div className="flex items-center gap-2 mb-1">
-                                    <h5 className="text-sm font-medium text-neutral-900">{formula.name}</h5>
-                                    {formula.sentiment === 'positive' ? (
-                                      <TrendingUp className="w-4 h-4 text-green-600" />
-                                    ) : formula.sentiment === 'negative' ? (
-                                      <TrendingDown className="w-4 h-4 text-red-600" />
-                                    ) : (
-                                      <Minus className="w-4 h-4 text-neutral-400" />
-                                    )}
-                                  </div>
-                                  <div className="flex items-center gap-2 flex-wrap">
-                                    {formula.type && (
-                                      <span className="inline-flex items-center px-2 py-0.5 bg-blue-100 text-blue-700 rounded text-xs font-medium">
-                                        {formula.type.charAt(0).toUpperCase() + formula.type.slice(1)}
-                                      </span>
-                                    )}
-                                    {formula.format && (
-                                      <span className="inline-flex items-center px-2 py-0.5 bg-neutral-100 text-neutral-700 rounded text-xs font-medium">
-                                        Format: {formula.format}
-                                      </span>
-                                    )}
-                                  </div>
-                                </div>
-                                <button 
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    deleteItem('aggregateFormula', index);
-                                  }}
-                                  className="text-red-600 hover:text-red-800 ml-4"
-                                >
-                                  <Trash2 className="w-4 h-4" />
-                                </button>
-                              </div>
-                              <p className="text-sm text-neutral-600 font-mono bg-neutral-50 px-2 py-1 rounded mb-2">{formula.expression}</p>
-                              {formula.description && (
-                                <p className="text-xs text-neutral-500">{formula.description}</p>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      )}
                     </div>
-                  )}
 
-                  {/* KPIs Content */}
-                  {activeMetricsTab === 'kpis' && (
-                    <div>
-                      <div className="flex items-center justify-between mb-4">
-                        <div>
-                          <h4 className="text-base font-medium text-neutral-900">KPIs (Multi-Table)</h4>
-                          <p className="text-xs text-neutral-500 mt-1">Key performance indicators spanning multiple tables</p>
+                    {/* Aggregate Formulas Content */}
+                    {activeMetricsTab === 'aggregate' && (
+                      <div>
+                        <div className="flex items-center justify-between mb-4">
+                          <div>
+                            <h4 className="text-base font-medium text-neutral-900">Aggregate Formulas</h4>
+                            <p className="text-xs text-neutral-500 mt-1">Complex calculations across your data</p>
+                          </div>
+                          <button
+                            onClick={() => openSidePane('aggregateFormula')}
+                            className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition-colors text-sm font-medium flex items-center gap-2"
+                          >
+                            <Plus className="w-4 h-4" />
+                            Add Aggregate Formula
+                          </button>
                         </div>
-                        <button 
-                          onClick={() => openSidePane('kpi')}
-                          className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition-colors text-sm font-medium flex items-center gap-2"
-                        >
-                          <Plus className="w-4 h-4" />
-                          Add KPI
-                        </button>
+
+                        {aggregateFormulas.length === 0 ? (
+                          <div className="border border-neutral-300 rounded-lg p-8 text-center">
+                            <p className="text-sm text-neutral-600">No aggregate formulas defined yet</p>
+                          </div>
+                        ) : (
+                          <div className="space-y-3">
+                            {aggregateFormulas.map((formula, index) => (
+                              <div
+                                key={formula.id}
+                                className="border border-neutral-300 rounded-lg p-4 hover:bg-neutral-50 cursor-pointer transition-colors"
+                                onClick={(e) => {
+                                  console.log('Opening aggregate formula:', formula);
+                                  openSidePane('aggregateFormula', formula, index);
+                                }}
+                                role="button"
+                                tabIndex={0}
+                              >
+                                <div className="flex items-start justify-between mb-2">
+                                  <div className="flex-1">
+                                    <div className="flex items-center gap-2 mb-1">
+                                      <h5 className="text-sm font-medium text-neutral-900">{formula.name}</h5>
+                                      {formula.sentiment === 'positive' ? (
+                                        <TrendingUp className="w-4 h-4 text-green-600" />
+                                      ) : formula.sentiment === 'negative' ? (
+                                        <TrendingDown className="w-4 h-4 text-red-600" />
+                                      ) : (
+                                        <Minus className="w-4 h-4 text-neutral-400" />
+                                      )}
+                                    </div>
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                      {formula.type && (
+                                        <span className="inline-flex items-center px-2 py-0.5 bg-blue-100 text-blue-700 rounded text-xs font-medium">
+                                          {formula.type.charAt(0).toUpperCase() + formula.type.slice(1)}
+                                        </span>
+                                      )}
+                                      {formula.format && (
+                                        <span className="inline-flex items-center px-2 py-0.5 bg-neutral-100 text-neutral-700 rounded text-xs font-medium">
+                                          Format: {formula.format}
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      deleteItem('aggregateFormula', index);
+                                    }}
+                                    className="text-red-600 hover:text-red-800 ml-4"
+                                  >
+                                    <Trash2 className="w-4 h-4" />
+                                  </button>
+                                </div>
+                                <p className="text-sm text-neutral-600 font-mono bg-neutral-50 px-2 py-1 rounded mb-2">{formula.expression}</p>
+                                {formula.description && (
+                                  <p className="text-xs text-neutral-500">{formula.description}</p>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
+                    )}
 
-                      {kpis.length === 0 ? (
-                        <div className="border border-neutral-300 rounded-lg p-8 text-center">
-                          <p className="text-sm text-neutral-600">No KPIs defined yet</p>
+                    {/* KPIs Content */}
+                    {activeMetricsTab === 'kpis' && (
+                      <div>
+                        <div className="flex items-center justify-between mb-4">
+                          <div>
+                            <h4 className="text-base font-medium text-neutral-900">KPIs (Multi-Table)</h4>
+                            <p className="text-xs text-neutral-500 mt-1">Key performance indicators spanning multiple tables</p>
+                          </div>
+                          <button
+                            onClick={() => openSidePane('kpi')}
+                            className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition-colors text-sm font-medium flex items-center gap-2"
+                          >
+                            <Plus className="w-4 h-4" />
+                            Add KPI
+                          </button>
                         </div>
-                      ) : (
-                        <div className="space-y-3">
-                          {kpis.map((kpi, index) => (
-                            <div 
-                              key={kpi.id} 
-                              className="border border-neutral-300 rounded-lg p-4 hover:bg-neutral-50 cursor-pointer transition-colors"
-                              onClick={() => openSidePane('kpi', kpi, index)}
-                            >
-                              <div className="flex items-start justify-between mb-2">
-                                <div className="flex-1">
-                                  <div className="flex items-center gap-2 mb-1">
-                                    <h5 className="text-sm font-medium text-neutral-900">{kpi.name}</h5>
-                                    {kpi.sentiment === 'positive' ? (
-                                      <TrendingUp className="w-4 h-4 text-green-600" />
-                                    ) : kpi.sentiment === 'negative' ? (
-                                      <TrendingDown className="w-4 h-4 text-red-600" />
-                                    ) : (
-                                      <Minus className="w-4 h-4 text-neutral-400" />
-                                    )}
+
+                        {kpis.length === 0 ? (
+                          <div className="border border-neutral-300 rounded-lg p-8 text-center">
+                            <p className="text-sm text-neutral-600">No KPIs defined yet</p>
+                          </div>
+                        ) : (
+                          <div className="space-y-3">
+                            {kpis.map((kpi, index) => (
+                              <div
+                                key={kpi.id}
+                                className="border border-neutral-300 rounded-lg p-4 hover:bg-neutral-50 cursor-pointer transition-colors"
+                                onClick={() => openSidePane('kpi', kpi, index)}
+                              >
+                                <div className="flex items-start justify-between mb-2">
+                                  <div className="flex-1">
+                                    <div className="flex items-center gap-2 mb-1">
+                                      <h5 className="text-sm font-medium text-neutral-900">{kpi.name}</h5>
+                                      {kpi.sentiment === 'positive' ? (
+                                        <TrendingUp className="w-4 h-4 text-green-600" />
+                                      ) : kpi.sentiment === 'negative' ? (
+                                        <TrendingDown className="w-4 h-4 text-red-600" />
+                                      ) : (
+                                        <Minus className="w-4 h-4 text-neutral-400" />
+                                      )}
+                                    </div>
+                                    <div className="flex gap-2 mt-2">
+                                      {kpi.tables.map((table, idx) => (
+                                        <span key={idx} className="inline-flex items-center px-2 py-0.5 bg-blue-100 text-blue-800 rounded text-xs font-medium">
+                                          {table}
+                                        </span>
+                                      ))}
+                                      {kpi.target && (
+                                        <span className="inline-flex items-center px-2 py-0.5 bg-green-100 text-green-800 rounded text-xs font-medium">
+                                          Target: {kpi.target}
+                                        </span>
+                                      )}
+                                    </div>
                                   </div>
-                                  <div className="flex gap-2 mt-2">
-                                    {kpi.tables.map((table, idx) => (
-                                      <span key={idx} className="inline-flex items-center px-2 py-0.5 bg-blue-100 text-blue-800 rounded text-xs font-medium">
-                                        {table}
-                                      </span>
-                                    ))}
-                                    {kpi.target && (
-                                      <span className="inline-flex items-center px-2 py-0.5 bg-green-100 text-green-800 rounded text-xs font-medium">
-                                        Target: {kpi.target}
-                                      </span>
-                                    )}
-                                  </div>
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      deleteItem('kpi', index);
+                                    }}
+                                    className="text-red-600 hover:text-red-800 ml-4"
+                                  >
+                                    <Trash2 className="w-4 h-4" />
+                                  </button>
                                 </div>
-                                <button 
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    deleteItem('kpi', index);
-                                  }}
-                                  className="text-red-600 hover:text-red-800 ml-4"
-                                >
-                                  <Trash2 className="w-4 h-4" />
-                                </button>
+                                <p className="text-sm text-neutral-600 font-mono bg-neutral-50 px-2 py-1 rounded mb-2">{kpi.expression}</p>
+                                {kpi.description && (
+                                  <p className="text-xs text-neutral-500">{kpi.description}</p>
+                                )}
                               </div>
-                              <p className="text-sm text-neutral-600 font-mono bg-neutral-50 px-2 py-1 rounded mb-2">{kpi.expression}</p>
-                              {kpi.description && (
-                                <p className="text-xs text-neutral-500">{kpi.description}</p>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  )}
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
-                  
+
                   {/* Side Pane for Metrics Tab */}
                   {sidePaneOpen && (sidePaneType === 'aggregateFormula' || sidePaneType === 'kpi') && (
                     <div className="fixed right-0 top-[60px] bottom-0 w-[400px] bg-white border-l border-neutral-300 shadow-lg flex flex-col z-50">
@@ -2869,9 +3141,17 @@ export default function SemanticLayerDetail() {
                         <h3 className="text-lg font-medium text-neutral-900">
                           {editingIndex >= 0 ? 'Edit' : 'Add'} {sidePaneType === 'aggregateFormula' ? 'Aggregate Formula' : 'KPI'}
                         </h3>
-                        <button onClick={closeSidePane} className="text-neutral-500 hover:text-neutral-700">
-                          <X className="w-5 h-5" />
-                        </button>
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => setEditingItem((prev: any) => ({ ...prev, ...getAiAutoFill(sidePaneType) }))}
+                            className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-violet-700 bg-violet-50 border border-violet-200 rounded-lg hover:bg-violet-100 transition-colors"
+                          >
+                            <Wand2 className="w-3.5 h-3.5" /> Auto Generate
+                          </button>
+                          <button onClick={closeSidePane} className="text-neutral-500 hover:text-neutral-700">
+                            <X className="w-5 h-5" />
+                          </button>
+                        </div>
                       </div>
 
                       <div className="flex-1 overflow-y-auto p-6">
@@ -2889,20 +3169,10 @@ export default function SemanticLayerDetail() {
                               />
                             </div>
                             <div>
-                              <label className="block text-sm font-medium text-neutral-700 mb-2">Expression</label>
-                              <textarea
-                                value={editingItem?.expression || ''}
-                                onChange={(e) => setEditingItem({ ...editingItem, expression: e.target.value })}
-                                rows={4}
-                                className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none font-mono"
-                                placeholder="e.g., SUM(Order Amount) / COUNT(DISTINCT Order ID)"
-                              />
-                            </div>
-                            <div>
                               <label className="block text-sm font-medium text-neutral-700 mb-2">Type</label>
                               <select
                                 value={editingItem?.type || 'simple'}
-                                onChange={(e) => setEditingItem({ ...editingItem, type: e.target.value })}
+                                onChange={(e) => { setEditingItem({ ...editingItem, type: e.target.value }); setExprValidation(null); }}
                                 className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                               >
                                 <option value="simple">Simple</option>
@@ -2910,6 +3180,52 @@ export default function SemanticLayerDetail() {
                                 <option value="derived">Derived</option>
                                 <option value="cumulative">Cumulative</option>
                               </select>
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium text-neutral-700 mb-2">Expression</label>
+                              <textarea
+                                value={editingItem?.expression || ''}
+                                onChange={(e) => { setEditingItem({ ...editingItem, expression: e.target.value }); setExprValidation(null); }}
+                                onBlur={(e) => setExprValidation(validateExpression(e.target.value, editingItem?.type || 'simple'))}
+                                rows={4}
+                                className={`w-full px-3 py-2 border rounded text-sm focus:outline-none focus:ring-2 focus:border-transparent resize-none font-mono ${exprValidation ? (exprValidation.valid ? 'border-green-400 focus:ring-green-400' : 'border-red-400 focus:ring-red-400') : 'border-neutral-300 focus:ring-blue-500'}`}
+                                placeholder={
+                                  editingItem?.type === 'ratio' ? 'e.g., SUM(revenue) / COUNT(orders)' :
+                                  editingItem?.type === 'derived' ? 'e.g., total_revenue - cost_of_goods' :
+                                  editingItem?.type === 'cumulative' ? 'e.g., SUM(order_amount)' :
+                                  'e.g., SUM(order_amount)'
+                                }
+                              />
+                              {exprValidation && (
+                                <p className={`text-xs mt-1 ${exprValidation.valid ? 'text-green-600' : 'text-red-500'}`}>
+                                  {exprValidation.message}
+                                </p>
+                              )}
+                            </div>
+                            <div className="pt-2 border-t border-neutral-200">
+                              <label className="flex items-center gap-2 cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={editingItem?.isNonAdditive || false}
+                                  onChange={(e) => setEditingItem({ ...editingItem, isNonAdditive: e.target.checked })}
+                                  className="w-4 h-4 text-neutral-600 border-neutral-300 rounded focus:ring-2 focus:ring-blue-500"
+                                />
+                                <span className="text-sm font-medium text-neutral-700">Non-Additive</span>
+                              </label>
+                              <p className="text-xs text-neutral-500 mt-1 ml-6">Mark if this metric cannot be summed across dimensions (e.g., distinct counts, snapshots). Prevents LLM from aggregating incorrectly.</p>
+                              {editingItem?.isNonAdditive && (
+                                <div className="mt-3">
+                                  <label className="block text-sm font-medium text-neutral-700 mb-2">Non-Additive Dimensions</label>
+                                  <input
+                                    type="text"
+                                    value={editingItem?.nonAdditiveDimensions || ''}
+                                    onChange={(e) => setEditingItem({ ...editingItem, nonAdditiveDimensions: e.target.value })}
+                                    className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                    placeholder="e.g., Customer ID, User ID"
+                                  />
+                                  <p className="text-xs text-neutral-500 mt-1">Dimensions across which this metric cannot be aggregated.</p>
+                                </div>
+                              )}
                             </div>
                             <div>
                               <label className="block text-sm font-medium text-neutral-700 mb-2">Synonyms</label>
@@ -3032,18 +3348,19 @@ export default function SemanticLayerDetail() {
                                 placeholder="Describe this KPI..."
                               />
                             </div>
+                            {renderAiCopilotBody(true)}
                           </div>
                         )}
                       </div>
 
                       <div className="px-6 py-4 border-t border-neutral-300 flex gap-3">
-                        <button 
+                        <button
                           onClick={closeSidePane}
                           className="flex-1 bg-white text-neutral-700 border border-neutral-300 px-4 py-2 rounded hover:bg-neutral-50 transition-colors text-sm font-medium"
                         >
                           Cancel
                         </button>
-                        <button 
+                        <button
                           onClick={saveSidePaneItem}
                           className="flex-1 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition-colors text-sm font-medium"
                         >
@@ -3055,6 +3372,7 @@ export default function SemanticLayerDetail() {
                 </div>
               )}
             </div>
+          </div>
 
             {/* Side Pane for Relationships */}
             {sidePaneOpen && sidePaneType === 'relationship' && (
@@ -3063,9 +3381,17 @@ export default function SemanticLayerDetail() {
                   <h3 className="text-lg font-medium text-neutral-900">
                     Add Relationship
                   </h3>
-                  <button onClick={closeSidePane} className="text-neutral-500 hover:text-neutral-700">
-                    <X className="w-5 h-5" />
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => setEditingItem((prev: any) => ({ ...prev, ...getAiAutoFill(sidePaneType) }))}
+                      className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-violet-700 bg-violet-50 border border-violet-200 rounded-lg hover:bg-violet-100 transition-colors"
+                    >
+                      <Wand2 className="w-3.5 h-3.5" /> Auto Generate
+                    </button>
+                    <button onClick={closeSidePane} className="text-neutral-500 hover:text-neutral-700">
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
                 </div>
 
                 <div className="flex-1 overflow-y-auto p-6">
@@ -3075,7 +3401,7 @@ export default function SemanticLayerDetail() {
                       <p className="text-xs text-neutral-600 mb-4">
                         Choose from suggested lookups based on your selected tables
                       </p>
-                      
+
                       <div className="space-y-2">
                         {getSuggestedLookups().length === 0 ? (
                           <div className="border border-neutral-300 rounded-lg p-4 text-center">
@@ -3132,15 +3458,16 @@ export default function SemanticLayerDetail() {
                             <p className="text-xs text-neutral-400 mt-1 font-mono">{selectedLookup?.fromColumn}</p>
                           </div>
 
-                          {/* Verb input */}
+                          {/* Relationship Name input */}
                           <div className="flex flex-col items-center gap-1 shrink-0">
+                            <span className="text-[10px] uppercase font-bold text-neutral-400 tracking-wider">Relationship Name</span>
                             <div className="w-6 h-px bg-neutral-300" />
                             <input
                               type="text"
                               value={editingItem?.synonym || ''}
                               onChange={(e) => setEditingItem({ ...editingItem, synonym: e.target.value })}
-                              className="w-24 px-2 py-1 border border-blue-400 rounded text-xs text-center focus:outline-none focus:ring-2 focus:ring-blue-500"
-                              placeholder="verb"
+                              className="w-24 px-2 py-1 border border-blue-400 rounded text-xs text-center focus:outline-none focus:ring-2 focus:ring-blue-500 bg-blue-50/50"
+                              placeholder="e.g. places"
                             />
                             <div className="flex items-center gap-0.5">
                               <div className="w-6 h-px bg-neutral-300" />
@@ -3211,20 +3538,35 @@ export default function SemanticLayerDetail() {
                             <option value="many-to-many">Many-to-Many</option>
                           </select>
                         </div>
+                        <div>
+                          <label className="block text-sm font-medium text-neutral-700 mb-2">Join Type</label>
+                          <select
+                            value={editingItem?.joinType || 'left_outer'}
+                            onChange={(e) => setEditingItem({ ...editingItem, joinType: e.target.value })}
+                            className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                          >
+                            <option value="left_outer">LEFT OUTER — keep all rows from left table</option>
+                            <option value="inner">INNER — only matching rows on both sides</option>
+                            <option value="full_outer">FULL OUTER — keep all rows from both tables</option>
+                            <option value="cross">CROSS — every combination (use with caution)</option>
+                          </select>
+                          <p className="text-xs text-neutral-500 mt-1">Affects NULL handling in results. Wrong join type is a top NL→SQL error (ICL Errors Study, 2025).</p>
+                        </div>
                       </div>
-                    </div>
-                  )}
+                        {relationshipStep === 2 && renderAiCopilotBody(true)}
+                      </div>
+                    )}
                 </div>
 
                 <div className="px-6 py-4 border-t border-neutral-300 flex gap-3">
-                  <button 
+                  <button
                     onClick={closeSidePane}
                     className="flex-1 bg-white text-neutral-700 border border-neutral-300 px-4 py-2 rounded hover:bg-neutral-50 transition-colors text-sm font-medium"
                   >
                     Cancel
                   </button>
                   {relationshipStep === 2 && (
-                    <button 
+                    <button
                       onClick={saveSidePaneItem}
                       className="flex-1 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition-colors text-sm font-medium"
                     >
@@ -3234,9 +3576,44 @@ export default function SemanticLayerDetail() {
                 </div>
               </div>
             )}
+
+        {/* AI Copilot Floating UI */}
+        {activeTab !== 'overview' && !sidePaneOpen && (
+          <div className="fixed bottom-6 right-6 z-50">
+            <button
+              onClick={() => setAiHelperOpen(!aiHelperOpen)}
+              className={`w-14 h-14 rounded-full shadow-2xl flex items-center justify-center transition-all transform hover:scale-110 active:scale-95 ${
+                aiHelperOpen ? 'bg-neutral-800 text-white animate-spin-slow' : 'bg-gradient-to-tr from-violet-600 to-indigo-600 text-white'
+              }`}
+            >
+              {aiHelperOpen ? <X className="w-6 h-6" /> : <Sparkles className="w-6 h-6" />}
+            </button>
+
+            {aiHelperOpen && (
+              <div className="absolute bottom-16 right-0 w-[380px] bg-white border border-neutral-200 rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-300">
+                <div className="bg-neutral-900 px-4 py-3 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div className="bg-violet-500/20 p-1.5 rounded-lg">
+                      <Wand2 className="w-4 h-4 text-violet-400" />
+                    </div>
+                    <span className="text-sm font-semibold text-white">AI Copilot</span>
+                  </div>
+                  <button onClick={() => setAiHelperOpen(false)} className="text-neutral-400 hover:text-white transition-colors">
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+                <div className="bg-violet-50 px-4 py-2 border-b border-violet-100 flex items-center gap-2">
+                  <Zap className="w-3 h-3 text-violet-600 fill-violet-600" />
+                  <span className="text-[11px] font-bold text-violet-800 uppercase tracking-wider">Contextual Suggestions</span>
+                </div>
+                {renderAiCopilotBody()}
+              </div>
+            )}
           </div>
-        </div>
+        )}
       </div>
     </div>
+  </div>
+</>
   );
 }
