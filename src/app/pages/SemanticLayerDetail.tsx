@@ -87,6 +87,16 @@ export default function SemanticLayerDetail() {
   const [editingIndex, setEditingIndex] = useState<number>(-1);
   const [exprValidation, setExprValidation] = useState<{ valid: boolean; message: string } | null>(null);
 
+  // Question side pane state
+  const [questionSidePaneOpen, setQuestionSidePaneOpen] = useState(false);
+  const [editingQuestion, setEditingQuestion] = useState<any>(null);
+  const [editingQuestionIndex, setEditingQuestionIndex] = useState<number>(-1);
+
+  // Glossary side pane state
+  const [glossarySidePaneOpen, setGlossarySidePaneOpen] = useState(false);
+  const [editingGlossaryTerm, setEditingGlossaryTerm] = useState<any>(null);
+  const [editingGlossaryIndex, setEditingGlossaryIndex] = useState<number>(-1);
+
   // Relationship state
   const [relationships, setRelationships] = useState(layer?.relationships || []);
   const [relationshipStep, setRelationshipStep] = useState(1);
@@ -910,6 +920,34 @@ export default function SemanticLayerDetail() {
     );
   };
 
+  // ── Progress counter ─────────────────────────────────────────────────────
+  // The 50 recommended items are split into 10 weighted buckets:
+  //   General Instruction   : 1  (1 = filled, 0 = empty)
+  //   Table Columns         : 10 (dimensions + measures across all tables, capped at 10)
+  //   Table Formulas        : 5  (formulas across all tables, capped at 5)
+  //   Hierarchies           : 3  (hierarchies across all tables, capped at 3)
+  //   Time Dimensions       : 3  (time dimension entries, capped at 3)
+  //   Relationships         : 5  (defined relationships, capped at 5)
+  //   Aggregate Formulas    : 5  (aggregate formulas, capped at 5)
+  //   KPIs                  : 5  (KPI definitions, capped at 5)
+  //   Sample Questions      : 10 (sample questions, capped at 10)
+  //   Glossary Terms        : 3  (business glossary terms, capped at 3)
+  // ─────────────────────────────────────────────────────────────────────────
+  const configuredItemsCount = (() => {
+    const c_general      = generalInstruction ? 1 : 0;
+    const c_columns      = Math.min(10, tables.reduce((s, t) => s + t.dimensions.length + t.measures.length, 0));
+    const c_formulas     = Math.min(5,  tables.reduce((s, t) => s + t.formulas.length, 0));
+    const c_hierarchies  = Math.min(3,  tables.reduce((s, t) => s + t.hierarchies.length, 0));
+    const c_timeDims     = Math.min(3,  timeDimensions.length);
+    const c_rels         = Math.min(5,  relationships.length);
+    const c_aggFormulas  = Math.min(5,  aggregateFormulas.length);
+    const c_kpis         = Math.min(5,  kpis.length);
+    const c_questions    = Math.min(10, sampleQuestions.length);
+    const c_glossary     = Math.min(3,  glossaryTerms.length);
+    // Max total = 1+10+5+3+3+5+5+5+10+3 = 50
+    return c_general + c_columns + c_formulas + c_hierarchies + c_timeDims + c_rels + c_aggFormulas + c_kpis + c_questions + c_glossary;
+  })();
+
   return (
     <>
       <div className="h-screen flex flex-col bg-white">
@@ -1058,13 +1096,7 @@ export default function SemanticLayerDetail() {
                             strokeWidth="8"
                             fill="none"
                             strokeDasharray={`${2 * Math.PI * 56}`}
-                            strokeDashoffset={`${2 * Math.PI * 56 * (1 - (
-                              (tables.reduce((sum, t) => sum + t.dimensions.length + t.measures.length + t.formulas.length + t.hierarchies.length, 0) +
-                                aggregateFormulas.length +
-                                kpis.length +
-                                sampleQuestions.length +
-                                (generalInstruction ? 1 : 0)) / 50
-                            ))}`}
+                            strokeDashoffset={`${2 * Math.PI * 56 * (1 - configuredItemsCount / 50)}`}
                             strokeLinecap="round"
                             className="transition-all duration-500"
                           />
@@ -1072,13 +1104,7 @@ export default function SemanticLayerDetail() {
                         <div className="absolute inset-0 flex items-center justify-center">
                           <div className="text-center">
                             <div className="text-3xl font-bold text-blue-600">
-                              {Math.round((
-                                (tables.reduce((sum, t) => sum + t.dimensions.length + t.measures.length + t.formulas.length + t.hierarchies.length, 0) +
-                                  aggregateFormulas.length +
-                                  kpis.length +
-                                  sampleQuestions.length +
-                                  (generalInstruction ? 1 : 0)) / 50 * 100
-                              ))}%
+                              {Math.round(configuredItemsCount / 50 * 100)}%
                             </div>
                             <div className="text-xs text-neutral-600">Complete</div>
                           </div>
@@ -1088,36 +1114,12 @@ export default function SemanticLayerDetail() {
                       {/* Progress Details */}
                       <div className="flex-1">
                         <h4 className="text-xl font-semibold text-neutral-900 mb-2">
-                          {Math.round((
-                            (tables.reduce((sum, t) => sum + t.dimensions.length + t.measures.length + t.formulas.length + t.hierarchies.length, 0) +
-                              aggregateFormulas.length +
-                              kpis.length +
-                              sampleQuestions.length +
-                              (generalInstruction ? 1 : 0)) / 50 * 100
-                          )) < 30 ? "Just Getting Started!" :
-                            Math.round((
-                              (tables.reduce((sum, t) => sum + t.dimensions.length + t.measures.length + t.formulas.length + t.hierarchies.length, 0) +
-                                aggregateFormulas.length +
-                                kpis.length +
-                                sampleQuestions.length +
-                                (generalInstruction ? 1 : 0)) / 50 * 100
-                            )) < 60 ? "Making Great Progress!" :
-                              Math.round((
-                                (tables.reduce((sum, t) => sum + t.dimensions.length + t.measures.length + t.formulas.length + t.hierarchies.length, 0) +
-                                  aggregateFormulas.length +
-                                  kpis.length +
-                                  sampleQuestions.length +
-                                  (generalInstruction ? 1 : 0)) / 50 * 100
-                              )) < 90 ? "Almost There!" : "Semantic View Master!"}
+                          {Math.round(configuredItemsCount / 50 * 100) < 30 ? "Just Getting Started!" :
+                            Math.round(configuredItemsCount / 50 * 100) < 60 ? "Making Great Progress!" :
+                              Math.round(configuredItemsCount / 50 * 100) < 90 ? "Almost There!" : "Semantic View Master!"}
                         </h4>
                         <p className="text-sm text-neutral-600 mb-4">
-                          You've configured {
-                            tables.reduce((sum, t) => sum + t.dimensions.length + t.measures.length + t.formulas.length + t.hierarchies.length, 0) +
-                            aggregateFormulas.length +
-                            kpis.length +
-                            sampleQuestions.length +
-                            (generalInstruction ? 1 : 0)
-                          } out of 50 recommended items
+                          You've configured {configuredItemsCount} out of 50 recommended items
                         </p>
                         <div className="flex gap-2">
                           <span className="inline-flex items-center px-3 py-1 bg-green-100 text-green-800 rounded-full text-xs font-medium">
@@ -1538,237 +1540,66 @@ export default function SemanticLayerDetail() {
 
               {/* Sample Questions Tab */}
               {activeTab === 'questions' && (
-                <div className="p-6 max-w-4xl">
-                  <h3 className="text-lg font-medium text-neutral-900 mb-2">Sample Questions</h3>
-                  <p className="text-sm text-neutral-600 mb-6">
-                    Create sample questions that users can ask about this semantic view
-                  </p>
-
-                  {/* Add Question Form */}
-                  <div className="border border-neutral-300 rounded-lg p-6 mb-6">
-                    <h4 className="text-base font-medium text-neutral-900 mb-4">Add New Question</h4>
-                    <div className="space-y-4">
+                <div className="flex flex-1 overflow-hidden relative">
+                  <div className="flex-1 overflow-y-auto p-6">
+                    <div className="flex items-start justify-between mb-6">
                       <div>
-                        <label className="block text-sm font-medium text-neutral-700 mb-2">
-                          Question
-                        </label>
-                        <input
-                          type="text"
-                          value={newQuestion}
-                          onChange={(e) => setNewQuestion(e.target.value)}
-                          placeholder="e.g., What is the total revenue for Q1?"
-                          className="w-full px-3 py-2 border border-neutral-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
-                        />
+                        <h3 className="text-lg font-medium text-neutral-900">Sample Questions</h3>
+                        <p className="text-sm text-neutral-600 mt-1">
+                          Create sample questions that users can ask about this semantic view
+                        </p>
                       </div>
-                      <div>
-                        <label className="block text-sm font-medium text-neutral-700 mb-2">
-                          Type
-                        </label>
-                        <div className="flex gap-4">
-                          <label className="flex items-center">
-                            <input
-                              type="radio"
-                              value="query"
-                              checked={questionType === 'query'}
-                              onChange={(e) => { setQuestionType(e.target.value as 'query' | 'report'); setQuestionContent(''); }}
-                              className="mr-2"
-                            />
-                            <span className="text-sm text-neutral-700">Query</span>
-                          </label>
-                          <label className="flex items-center">
-                            <input
-                              type="radio"
-                              value="report"
-                              checked={questionType === 'report'}
-                              onChange={(e) => { setQuestionType(e.target.value as 'query' | 'report'); setQuestionContent(''); }}
-                              className="mr-2"
-                            />
-                            <span className="text-sm text-neutral-700">Report</span>
-                          </label>
-                        </div>
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-neutral-700 mb-2">
-                          {questionType === 'report' ? 'Report' : 'Expected SQL Query'}
-                        </label>
-                        {questionType === 'report' ? (
-                          <select
-                            value={questionContent}
-                            onChange={(e) => setQuestionContent(e.target.value)}
-                            className="w-full px-3 py-2 border border-neutral-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm bg-white"
-                          >
-                            <option value="">— Select a report —</option>
-                            {availableReports.map((r) => (
-                              <option key={r.id} value={r.id}>{r.name}</option>
-                            ))}
-                          </select>
-                        ) : (
-                          <textarea
-                            value={questionContent}
-                            onChange={(e) => setQuestionContent(e.target.value)}
-                            placeholder="Enter the expected SQL query..."
-                            rows={4}
-                            className="w-full px-3 py-2 border border-neutral-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm resize-none font-mono"
-                          />
-                        )}
-                      </div>
-                      <div className="flex justify-end">
-                        <button
-                          onClick={handleAddQuestion}
-                          className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition-colors text-sm font-medium"
-                        >
-                          Add Question
-                        </button>
-                      </div>
+                      <button
+                        onClick={() => {
+                          setEditingQuestion({ question: '', type: 'query', content: '' });
+                          setEditingQuestionIndex(-1);
+                          setQuestionSidePaneOpen(true);
+                        }}
+                        className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition-colors text-sm font-medium flex items-center gap-2"
+                      >
+                        <Plus className="w-4 h-4" />
+                        Add Question
+                      </button>
                     </div>
-                  </div>
 
-                  {/* Questions List */}
-                  <div>
-                    <h4 className="text-base font-medium text-neutral-900 mb-4">Saved Questions</h4>
                     {sampleQuestions.length === 0 ? (
                       <div className="border border-neutral-300 rounded-lg p-8 text-center">
                         <p className="text-sm text-neutral-600">No sample questions yet</p>
-                        <p className="text-xs text-neutral-500 mt-1">Add your first question above</p>
-                      </div>
-                    ) : (
-                      <div className="space-y-4">
-                        {sampleQuestions.map((q) => (
-                          <div key={q.id} className="border border-neutral-300 rounded-lg p-4">
-                            <div className="flex items-start justify-between mb-3">
-                              <div className="flex-1">
-                                <h5 className="text-sm font-medium text-neutral-900">{q.question}</h5>
-                                <div className="flex items-center gap-2 flex-wrap mt-2">
-                                  <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${q.type === 'query'
-                                      ? 'bg-blue-100 text-blue-800'
-                                      : 'bg-green-100 text-green-800'
-                                    }`}>
-                                    {q.type === 'query' ? 'Query' : 'Report'}
-                                  </span>
-                                </div>
-                              </div>
-                              <button
-                                onClick={() => handleDeleteQuestion(q.id)}
-                                className="text-red-600 hover:text-red-800 text-sm font-medium"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
-                            </div>
-                            <div className="bg-neutral-50 rounded p-3 text-xs text-neutral-700" style={{ fontFamily: q.type === 'query' ? 'monospace' : 'inherit' }}>
-                              {q.type === 'report'
-                                ? (availableReports.find(r => r.id === q.content)?.name ?? q.content)
-                                : q.content}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* Glossary Tab */}
-              {activeTab === 'glossary' && (
-                <div className="p-6 max-w-4xl">
-                  <h3 className="text-lg font-medium text-neutral-900 mb-2">Business Glossary</h3>
-                  <p className="text-sm text-neutral-600 mb-6">
-                    Define business terms and map them to exact meanings. Prevents the AI from making wrong assumptions about ambiguous terms like "revenue", "active user", or "churn".
-                  </p>
-
-                  {/* Add Term Form */}
-                  <div className="border border-neutral-300 rounded-lg p-6 mb-6">
-                    <h4 className="text-base font-medium text-neutral-900 mb-4">Add New Term</h4>
-                    <div className="space-y-4">
-                      <div>
-                        <label className="block text-sm font-medium text-neutral-700 mb-2">
-                          Business Term
-                        </label>
-                        <input
-                          type="text"
-                          value={newGlossaryTerm}
-                          onChange={(e) => setNewGlossaryTerm(e.target.value)}
-                          placeholder="e.g., Monthly Revenue, Active Customer, Churn Rate"
-                          className="w-full px-3 py-2 border border-neutral-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-neutral-700 mb-2">
-                          Definition
-                        </label>
-                        <textarea
-                          value={newGlossaryDefinition}
-                          onChange={(e) => setNewGlossaryDefinition(e.target.value)}
-                          placeholder="e.g., Customer who placed at least one order in the last 90 days"
-                          rows={2}
-                          className="w-full px-3 py-2 border border-neutral-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm resize-none"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium text-neutral-700 mb-2">
-                          SQL Expression
-                        </label>
-                        <textarea
-                          value={newGlossarySql}
-                          onChange={(e) => setNewGlossarySql(e.target.value)}
-                          placeholder={"e.g., SUM(net_amt) WHERE status NOT IN ('R','C')"}
-                          rows={2}
-                          className="w-full px-3 py-2 border border-neutral-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm resize-none font-mono"
-                        />
-                      </div>
-                      <div className="flex justify-end">
-                        <button
-                          onClick={() => {
-                            if (newGlossaryTerm && newGlossaryDefinition) {
-                              setGlossaryTerms([...glossaryTerms, {
-                                id: Date.now().toString(),
-                                term: newGlossaryTerm,
-                                definition: newGlossaryDefinition,
-                                sql: newGlossarySql
-                              }]);
-                              setNewGlossaryTerm('');
-                              setNewGlossaryDefinition('');
-                              setNewGlossarySql('');
-                            }
-                          }}
-                          className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition-colors text-sm font-medium"
-                        >
-                          Add Term
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Terms List */}
-                  <div>
-                    <h4 className="text-base font-medium text-neutral-900 mb-4">Defined Terms</h4>
-                    {glossaryTerms.length === 0 ? (
-                      <div className="border border-neutral-300 rounded-lg p-8 text-center">
-                        <p className="text-sm text-neutral-600">No terms defined yet</p>
-                        <p className="text-xs text-neutral-500 mt-1">Add your first business term above</p>
+                        <p className="text-xs text-neutral-500 mt-1">Click "Add Question" to create your first question</p>
                       </div>
                     ) : (
                       <div className="border border-neutral-300 rounded-lg overflow-hidden">
                         <div className="bg-neutral-100 border-b border-neutral-300">
                           <div className="grid grid-cols-12 gap-4 px-4 py-3">
-                            <span className="col-span-2 text-sm font-medium text-neutral-700">Term</span>
-                            <span className="col-span-4 text-sm font-medium text-neutral-700">Definition</span>
-                            <span className="col-span-5 text-sm font-medium text-neutral-700">SQL Expression</span>
+                            <span className="col-span-5 text-sm font-medium text-neutral-700">Question</span>
+                            <span className="col-span-2 text-sm font-medium text-neutral-700">Type</span>
+                            <span className="col-span-4 text-sm font-medium text-neutral-700">SQL / Report</span>
                             <span className="col-span-1 text-sm font-medium text-neutral-700 text-center">Actions</span>
                           </div>
                         </div>
-                        {glossaryTerms.map((term, index) => (
+                        {sampleQuestions.map((q, index) => (
                           <div
-                            key={term.id}
-                            className={`bg-white hover:bg-neutral-50 transition-colors ${index < glossaryTerms.length - 1 ? 'border-b border-neutral-200' : ''
-                              }`}
+                            key={q.id}
+                            className={`bg-white hover:bg-neutral-50 transition-colors cursor-pointer ${index < sampleQuestions.length - 1 ? 'border-b border-neutral-200' : ''}`}
+                            onClick={() => {
+                              setEditingQuestion({ ...q });
+                              setEditingQuestionIndex(index);
+                              setQuestionSidePaneOpen(true);
+                            }}
                           >
-                            <div className="grid grid-cols-12 gap-4 px-4 py-3 items-start">
-                              <span className="col-span-2 text-sm font-medium text-neutral-900">{term.term}</span>
-                              <span className="col-span-4 text-sm text-neutral-600">{term.definition}</span>
-                              <span className="col-span-5 text-xs text-neutral-600 font-mono">{(term as any).sql || '-'}</span>
+                            <div className="grid grid-cols-12 gap-4 px-4 py-3 items-center">
+                              <span className="col-span-5 text-sm text-neutral-900 font-medium">{q.question}</span>
+                              <div className="col-span-2">
+                                <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${q.type === 'query' ? 'bg-blue-100 text-blue-800' : 'bg-green-100 text-green-800'}`}>
+                                  {q.type === 'query' ? 'Query' : 'Report'}
+                                </span>
+                              </div>
+                              <span className="col-span-4 text-xs text-neutral-600 font-mono truncate">
+                                {q.type === 'report' ? (availableReports.find(r => r.id === q.content)?.name ?? q.content) : q.content}
+                              </span>
                               <div className="col-span-1 flex justify-center">
                                 <button
-                                  onClick={() => setGlossaryTerms(glossaryTerms.filter((_, i) => i !== index))}
+                                  onClick={(e) => { e.stopPropagation(); handleDeleteQuestion(q.id); }}
                                   className="text-red-600 hover:text-red-800"
                                 >
                                   <Trash2 className="w-4 h-4" />
@@ -1780,6 +1611,225 @@ export default function SemanticLayerDetail() {
                       </div>
                     )}
                   </div>
+
+                  {/* Question Side Pane */}
+                  {questionSidePaneOpen && (
+                    <div className="fixed right-0 top-[60px] bottom-0 w-[400px] bg-white border-l border-neutral-300 shadow-lg flex flex-col z-50">
+                      <div className="px-6 py-4 border-b border-neutral-300 flex items-center justify-between">
+                        <h3 className="text-lg font-medium text-neutral-900">
+                          {editingQuestionIndex >= 0 ? 'Edit Question' : 'Add Question'}
+                        </h3>
+                        <button onClick={() => setQuestionSidePaneOpen(false)} className="text-neutral-500 hover:text-neutral-700">
+                          <X className="w-5 h-5" />
+                        </button>
+                      </div>
+                      <div className="flex-1 overflow-y-auto p-6 space-y-4">
+                        <div>
+                          <label className="block text-sm font-medium text-neutral-700 mb-2">Question</label>
+                          <input
+                            type="text"
+                            value={editingQuestion?.question || ''}
+                            onChange={(e) => setEditingQuestion({ ...editingQuestion, question: e.target.value })}
+                            placeholder="e.g., What is the total revenue for Q1?"
+                            className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-neutral-700 mb-2">Type</label>
+                          <div className="flex gap-4">
+                            <label className="flex items-center gap-2 cursor-pointer">
+                              <input type="radio" value="query" checked={editingQuestion?.type === 'query'} onChange={() => setEditingQuestion({ ...editingQuestion, type: 'query', content: '' })} />
+                              <span className="text-sm text-neutral-700">Query</span>
+                            </label>
+                            <label className="flex items-center gap-2 cursor-pointer">
+                              <input type="radio" value="report" checked={editingQuestion?.type === 'report'} onChange={() => setEditingQuestion({ ...editingQuestion, type: 'report', content: '' })} />
+                              <span className="text-sm text-neutral-700">Report</span>
+                            </label>
+                          </div>
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-neutral-700 mb-2">
+                            {editingQuestion?.type === 'report' ? 'Report' : 'Expected SQL Query'}
+                          </label>
+                          {editingQuestion?.type === 'report' ? (
+                            <select
+                              value={editingQuestion?.content || ''}
+                              onChange={(e) => setEditingQuestion({ ...editingQuestion, content: e.target.value })}
+                              className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
+                            >
+                              <option value="">— Select a report —</option>
+                              {availableReports.map((r) => (
+                                <option key={r.id} value={r.id}>{r.name}</option>
+                              ))}
+                            </select>
+                          ) : (
+                            <textarea
+                              value={editingQuestion?.content || ''}
+                              onChange={(e) => setEditingQuestion({ ...editingQuestion, content: e.target.value })}
+                              placeholder="Enter the expected SQL query..."
+                              rows={5}
+                              className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none font-mono"
+                            />
+                          )}
+                        </div>
+                      </div>
+                      <div className="px-6 py-4 border-t border-neutral-300 flex gap-3">
+                        <button onClick={() => setQuestionSidePaneOpen(false)} className="flex-1 px-4 py-2 border border-neutral-300 text-neutral-700 rounded hover:bg-neutral-50 transition-colors text-sm font-medium">Cancel</button>
+                        <button
+                          onClick={() => {
+                            if (!editingQuestion?.question || !editingQuestion?.content) return;
+                            if (editingQuestionIndex >= 0) {
+                              const updated = [...sampleQuestions];
+                              updated[editingQuestionIndex] = { ...editingQuestion, id: sampleQuestions[editingQuestionIndex].id };
+                              setSampleQuestions(updated);
+                            } else {
+                              setSampleQuestions([...sampleQuestions, { ...editingQuestion, id: Date.now().toString() }]);
+                            }
+                            setQuestionSidePaneOpen(false);
+                          }}
+                          className="flex-1 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors text-sm font-medium"
+                        >
+                          Save
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Glossary Tab */}
+              {activeTab === 'glossary' && (
+                <div className="flex flex-1 overflow-hidden relative">
+                  <div className="flex-1 overflow-y-auto p-6">
+                    <div className="flex items-start justify-between mb-6">
+                      <div>
+                        <h3 className="text-lg font-medium text-neutral-900">Business Glossary</h3>
+                        <p className="text-sm text-neutral-600 mt-1">
+                          Define business terms to prevent the AI from making wrong assumptions about ambiguous concepts like "revenue", "active user", or "churn".
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => {
+                          setEditingGlossaryTerm({ term: '', definition: '', sql: '' });
+                          setEditingGlossaryIndex(-1);
+                          setGlossarySidePaneOpen(true);
+                        }}
+                        className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition-colors text-sm font-medium flex items-center gap-2"
+                      >
+                        <Plus className="w-4 h-4" />
+                        Add Term
+                      </button>
+                    </div>
+
+                    {glossaryTerms.length === 0 ? (
+                      <div className="border border-neutral-300 rounded-lg p-8 text-center">
+                        <p className="text-sm text-neutral-600">No terms defined yet</p>
+                        <p className="text-xs text-neutral-500 mt-1">Click "Add Term" to define your first business term</p>
+                      </div>
+                    ) : (
+                      <div className="border border-neutral-300 rounded-lg overflow-hidden">
+                        <div className="bg-neutral-100 border-b border-neutral-300">
+                          <div className="grid grid-cols-12 gap-4 px-4 py-3">
+                            <span className="col-span-3 text-sm font-medium text-neutral-700">Term</span>
+                            <span className="col-span-5 text-sm font-medium text-neutral-700">Definition</span>
+                            <span className="col-span-3 text-sm font-medium text-neutral-700">SQL Expression</span>
+                            <span className="col-span-1 text-sm font-medium text-neutral-700 text-center">Actions</span>
+                          </div>
+                        </div>
+                        {glossaryTerms.map((term, index) => (
+                          <div
+                            key={term.id}
+                            className={`bg-white hover:bg-neutral-50 transition-colors cursor-pointer ${index < glossaryTerms.length - 1 ? 'border-b border-neutral-200' : ''}`}
+                            onClick={() => {
+                              setEditingGlossaryTerm({ ...term });
+                              setEditingGlossaryIndex(index);
+                              setGlossarySidePaneOpen(true);
+                            }}
+                          >
+                            <div className="grid grid-cols-12 gap-4 px-4 py-3 items-start">
+                              <span className="col-span-3 text-sm font-medium text-neutral-900">{term.term}</span>
+                              <span className="col-span-5 text-sm text-neutral-600">{term.definition}</span>
+                              <span className="col-span-3 text-xs text-neutral-600 font-mono">{(term as any).sql || '—'}</span>
+                              <div className="col-span-1 flex justify-center">
+                                <button
+                                  onClick={(e) => { e.stopPropagation(); setGlossaryTerms(glossaryTerms.filter((_, i) => i !== index)); }}
+                                  className="text-red-600 hover:text-red-800"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Glossary Side Pane */}
+                  {glossarySidePaneOpen && (
+                    <div className="fixed right-0 top-[60px] bottom-0 w-[400px] bg-white border-l border-neutral-300 shadow-lg flex flex-col z-50">
+                      <div className="px-6 py-4 border-b border-neutral-300 flex items-center justify-between">
+                        <h3 className="text-lg font-medium text-neutral-900">
+                          {editingGlossaryIndex >= 0 ? 'Edit Term' : 'Add Term'}
+                        </h3>
+                        <button onClick={() => setGlossarySidePaneOpen(false)} className="text-neutral-500 hover:text-neutral-700">
+                          <X className="w-5 h-5" />
+                        </button>
+                      </div>
+                      <div className="flex-1 overflow-y-auto p-6 space-y-4">
+                        <div>
+                          <label className="block text-sm font-medium text-neutral-700 mb-2">Business Term</label>
+                          <input
+                            type="text"
+                            value={editingGlossaryTerm?.term || ''}
+                            onChange={(e) => setEditingGlossaryTerm({ ...editingGlossaryTerm, term: e.target.value })}
+                            placeholder="e.g., Monthly Revenue, Active Customer, Churn Rate"
+                            className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-neutral-700 mb-2">Definition</label>
+                          <textarea
+                            value={editingGlossaryTerm?.definition || ''}
+                            onChange={(e) => setEditingGlossaryTerm({ ...editingGlossaryTerm, definition: e.target.value })}
+                            placeholder="e.g., Customer who placed at least one order in the last 90 days"
+                            rows={3}
+                            className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-neutral-700 mb-2">SQL Expression</label>
+                          <textarea
+                            value={editingGlossaryTerm?.sql || ''}
+                            onChange={(e) => setEditingGlossaryTerm({ ...editingGlossaryTerm, sql: e.target.value })}
+                            placeholder={"e.g., SUM(net_amt) WHERE status NOT IN ('R','C')"}
+                            rows={3}
+                            className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none font-mono"
+                          />
+                          <p className="text-xs text-neutral-500 mt-1">Optional SQL that precisely defines this term</p>
+                        </div>
+                      </div>
+                      <div className="px-6 py-4 border-t border-neutral-300 flex gap-3">
+                        <button onClick={() => setGlossarySidePaneOpen(false)} className="flex-1 px-4 py-2 border border-neutral-300 text-neutral-700 rounded hover:bg-neutral-50 transition-colors text-sm font-medium">Cancel</button>
+                        <button
+                          onClick={() => {
+                            if (!editingGlossaryTerm?.term || !editingGlossaryTerm?.definition) return;
+                            if (editingGlossaryIndex >= 0) {
+                              const updated = [...glossaryTerms];
+                              updated[editingGlossaryIndex] = { ...editingGlossaryTerm, id: glossaryTerms[editingGlossaryIndex].id };
+                              setGlossaryTerms(updated);
+                            } else {
+                              setGlossaryTerms([...glossaryTerms, { ...editingGlossaryTerm, id: Date.now().toString() }]);
+                            }
+                            setGlossarySidePaneOpen(false);
+                          }}
+                          className="flex-1 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors text-sm font-medium"
+                        >
+                          Save
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -1885,340 +1935,139 @@ export default function SemanticLayerDetail() {
 
 
 
-                      {/* Time Dimensions Section */}
+                      {/* Unified Columns & Formulas Table */}
                       <div className="mb-8">
                         <div className="flex items-center justify-between mb-4">
                           <div>
-                            <h4 className="text-lg font-medium text-neutral-900">Time Dimensions</h4>
-                            <p className="text-xs text-neutral-500 mt-1">Date and time fields with granularity settings</p>
+                            <h4 className="text-lg font-medium text-neutral-900">Columns &amp; Formulas</h4>
+                            <p className="text-xs text-neutral-500 mt-1">All dimensions, measures, time dimensions, formulas, and hierarchies for this table</p>
                           </div>
-                          <button
-                            onClick={() => openSidePane('timeDimension')}
-                            className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition-colors text-sm font-medium flex items-center gap-2"
-                          >
-                            <Plus className="w-4 h-4" />
-                            Add Time Dimension
-                          </button>
+                          <div className="flex items-center gap-2 flex-wrap justify-end">
+                            <button onClick={() => openSidePane('timeDimension')} className="px-3 py-1.5 text-xs font-medium bg-green-50 text-green-700 border border-green-200 rounded hover:bg-green-100 transition-colors flex items-center gap-1"><Plus className="w-3.5 h-3.5" /> Time Dim</button>
+                            <button onClick={() => openSidePane('dimension')} className="px-3 py-1.5 text-xs font-medium bg-cyan-50 text-cyan-700 border border-cyan-200 rounded hover:bg-cyan-100 transition-colors flex items-center gap-1"><Plus className="w-3.5 h-3.5" /> Dimension</button>
+                            <button onClick={() => openSidePane('measure')} className="px-3 py-1.5 text-xs font-medium bg-orange-50 text-orange-700 border border-orange-200 rounded hover:bg-orange-100 transition-colors flex items-center gap-1"><Plus className="w-3.5 h-3.5" /> Measure</button>
+                            <button onClick={() => openSidePane('formula')} className="px-3 py-1.5 text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200 rounded hover:bg-blue-100 transition-colors flex items-center gap-1"><Plus className="w-3.5 h-3.5" /> Formula</button>
+                            <button onClick={() => openSidePane('hierarchy')} className="px-3 py-1.5 text-xs font-medium bg-purple-50 text-purple-700 border border-purple-200 rounded hover:bg-purple-100 transition-colors flex items-center gap-1"><Plus className="w-3.5 h-3.5" /> Hierarchy</button>
+                          </div>
                         </div>
 
-                        {timeDimensions.length === 0 ? (
-                          <div className="border border-neutral-300 rounded-lg p-8 text-center">
-                            <p className="text-sm text-neutral-600">No time dimensions defined yet</p>
-                          </div>
-                        ) : (
-                          <div className="border border-neutral-300 rounded-lg overflow-hidden">
-                            {/* Time Dimensions Table Header */}
-                            <div className="bg-neutral-100 border-b border-neutral-300">
-                              <div className="grid grid-cols-12 gap-4 px-4 py-3">
-                                <span className="col-span-3 text-sm font-medium text-neutral-700">Column Name</span>
-                                <span className="col-span-2 text-sm font-medium text-neutral-700">Time Granularity</span>
-                                <span className="col-span-3 text-sm font-medium text-neutral-700">Synonyms</span>
-                                <span className="col-span-3 text-sm font-medium text-neutral-700">Description</span>
-                                <span className="col-span-1 text-sm font-medium text-neutral-700 text-center">Actions</span>
-                              </div>
-                            </div>
+                        {(() => {
+                          type UnifiedRow =
+                            | { kind: 'timeDimension'; item: any; index: number }
+                            | { kind: 'dimension';     item: any; index: number }
+                            | { kind: 'measure';       item: any; index: number }
+                            | { kind: 'formula';       item: any; index: number }
+                            | { kind: 'hierarchy';     item: any; index: number };
 
-                            {/* Time Dimensions Table Rows */}
-                            {timeDimensions.map((timeDimension, index) => (
-                              <div
-                                key={timeDimension.id}
-                                className={`bg-white hover:bg-neutral-50 transition-colors cursor-pointer ${index < timeDimensions.length - 1 ? 'border-b border-neutral-200' : ''
-                                  }`}
-                                onClick={() => openSidePane('timeDimension', timeDimension, index)}
-                              >
-                                <div className="grid grid-cols-12 gap-4 px-4 py-3 items-center">
-                                  <span className="col-span-3 text-sm text-neutral-900 font-medium">{timeDimension.columnName}</span>
-                                  <span className="col-span-2">
-                                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">
-                                      {timeDimension.timeGranularity}
-                                    </span>
-                                  </span>
-                                  <span className="col-span-3 text-sm text-neutral-600">{timeDimension.synonyms || '-'}</span>
-                                  <span className="col-span-3 text-sm text-neutral-600 truncate">{timeDimension.description || '-'}</span>
-                                  <div className="col-span-1 flex justify-center">
-                                    <button
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        deleteItem('timeDimension', index);
-                                      }}
-                                      className="text-red-600 hover:text-red-800"
-                                    >
-                                      <Trash2 className="w-4 h-4" />
-                                    </button>
-                                  </div>
+                          const rows: UnifiedRow[] = [
+                            ...timeDimensions.map((item, index) => ({ kind: 'timeDimension' as const, item, index })),
+                            ...currentTable.dimensions.map((item, index) => ({ kind: 'dimension' as const, item, index })),
+                            ...currentTable.measures.map((item, index) => ({ kind: 'measure' as const, item, index })),
+                            ...currentTable.formulas.map((item, index) => ({ kind: 'formula' as const, item, index })),
+                            ...currentTable.hierarchies.map((item, index) => ({ kind: 'hierarchy' as const, item, index })),
+                          ];
+
+                          if (rows.length === 0) {
+                            return (
+                              <div className="border border-neutral-300 rounded-lg p-8 text-center">
+                                <p className="text-sm text-neutral-600">No columns or formulas defined yet</p>
+                                <p className="text-xs text-neutral-500 mt-1">Use the buttons above to add items</p>
+                              </div>
+                            );
+                          }
+
+                          const categoryMeta: Record<string, { label: string; color: string }> = {
+                            timeDimension: { label: 'Time Dim',  color: 'bg-green-100 text-green-700' },
+                            dimension:     { label: 'Dimension', color: 'bg-cyan-100 text-cyan-700' },
+                            measure:       { label: 'Measure',   color: 'bg-orange-100 text-orange-700' },
+                            formula:       { label: 'Formula',   color: 'bg-blue-100 text-blue-700' },
+                            hierarchy:     { label: 'Hierarchy', color: 'bg-purple-100 text-purple-700' },
+                          };
+
+                          return (
+                            <div className="border border-neutral-300 rounded-lg overflow-hidden">
+                              {/* Header */}
+                              <div className="bg-neutral-100 border-b border-neutral-300">
+                                <div className="grid grid-cols-12 gap-3 px-4 py-3">
+                                  <span className="col-span-3 text-sm font-medium text-neutral-700">Name</span>
+                                  <span className="col-span-2 text-sm font-medium text-neutral-700">Category</span>
+                                  <span className="col-span-2 text-sm font-medium text-neutral-700">Data Type</span>
+                                  <span className="col-span-2 text-sm font-medium text-neutral-700">Synonyms / Details</span>
+                                  <span className="col-span-2 text-sm font-medium text-neutral-700">Description</span>
+                                  <span className="col-span-1 text-sm font-medium text-neutral-700 text-center">Actions</span>
                                 </div>
                               </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
 
-                      {/* Dimensions Section */}
-                      <div className="mb-8">
-                        <div className="flex items-center justify-between mb-4">
-                          <h4 className="text-lg font-medium text-neutral-900">Dimensions</h4>
-                          <button
-                            onClick={() => openSidePane('dimension')}
-                            className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition-colors text-sm font-medium flex items-center gap-2"
-                          >
-                            <Plus className="w-4 h-4" />
-                            Add Dimension
-                          </button>
-                        </div>
+                              {/* Rows */}
+                              {rows.map((row, idx) => {
+                                const meta = categoryMeta[row.kind];
+                                const name =
+                                  row.kind === 'formula' || row.kind === 'hierarchy'
+                                    ? row.item.name
+                                    : row.item.columnName;
 
-                        {currentTable.dimensions.length === 0 ? (
-                          <div className="border border-neutral-300 rounded-lg p-8 text-center">
-                            <p className="text-sm text-neutral-600">No dimensions defined yet</p>
-                          </div>
-                        ) : (
-                          <div className="border border-neutral-300 rounded-lg overflow-hidden">
-                            {/* Dimensions Table Header */}
-                            <div className="bg-neutral-100 border-b border-neutral-300">
-                              <div className="grid grid-cols-12 gap-4 px-4 py-3">
-                                <span className="col-span-3 text-sm font-medium text-neutral-700">Column Name</span>
-                                <span className="col-span-2 text-sm font-medium text-neutral-700">Data Type</span>
-                                <span className="col-span-3 text-sm font-medium text-neutral-700">Synonyms</span>
-                                <span className="col-span-3 text-sm font-medium text-neutral-700">Description</span>
-                                <span className="col-span-1 text-sm font-medium text-neutral-700 text-center">Actions</span>
-                              </div>
-                            </div>
+                                const dataType =
+                                  row.kind === 'timeDimension' ? 'DATE'
+                                  : row.kind === 'dimension'   ? row.item.dataType
+                                  : row.kind === 'measure'     ? row.item.dataType
+                                  : '—';
 
-                            {/* Dimensions Table Rows */}
-                            {currentTable.dimensions.map((dimension, index) => (
-                              <div
-                                key={dimension.id}
-                                className={`bg-white hover:bg-neutral-50 transition-colors cursor-pointer ${index < currentTable.dimensions.length - 1 ? 'border-b border-neutral-200' : ''
-                                  }`}
-                                onClick={() => openSidePane('dimension', dimension, index)}
-                              >
-                                <div className="grid grid-cols-12 gap-4 px-4 py-3 items-center">
-                                  <span className="col-span-3 text-sm text-neutral-900 font-medium">{dimension.columnName}</span>
-                                  <div className="col-span-2 flex items-center gap-1.5 flex-wrap">
-                                    <span className="text-sm text-neutral-600">{dimension.dataType}</span>
-                                    {(dimension as any).isEnum && (
-                                      <span className="inline-flex items-center px-1.5 py-0.5 bg-amber-100 text-amber-700 rounded text-xs font-medium">Enum</span>
-                                    )}
-                                    {(dimension as any).keyType === 'primary' && (
-                                      <span className="inline-flex items-center px-1.5 py-0.5 bg-blue-100 text-blue-700 rounded text-xs font-medium">PK</span>
-                                    )}
-                                    {(dimension as any).keyType === 'foreign' && (
-                                      <span className="inline-flex items-center px-1.5 py-0.5 bg-purple-100 text-purple-700 rounded text-xs font-medium">FK</span>
-                                    )}
-                                    {(dimension as any).keyType === 'composite' && (
-                                      <span className="inline-flex items-center px-1.5 py-0.5 bg-green-100 text-green-700 rounded text-xs font-medium">CK</span>
-                                    )}
-                                  </div>
-                                  <span className="col-span-3 text-sm text-neutral-600">{dimension.synonyms || '-'}</span>
-                                  <span className="col-span-3 text-sm text-neutral-600 truncate">{dimension.description || '-'}</span>
-                                  <div className="col-span-1 flex justify-center">
-                                    <button
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        deleteItem('dimension', index);
-                                      }}
-                                      className="text-red-600 hover:text-red-800"
-                                    >
-                                      <Trash2 className="w-4 h-4" />
-                                    </button>
-                                  </div>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
+                                const synonymsOrDetails =
+                                  row.kind === 'hierarchy'
+                                    ? (row.item.levels || []).join(' → ')
+                                  : row.kind === 'formula'
+                                    ? row.item.expression
+                                  : row.kind === 'timeDimension'
+                                    ? row.item.timeGranularity
+                                  : row.item.synonyms || '—';
 
-                      {/* Measures Section */}
-                      <div className="mb-8">
-                        <div className="flex items-center justify-between mb-4">
-                          <div>
-                            <h4 className="text-lg font-medium text-neutral-900">Measures</h4>
-                            <p className="text-xs text-neutral-500 mt-1">Raw numeric fields that can be aggregated</p>
-                          </div>
-                          <button
-                            onClick={() => openSidePane('measure')}
-                            className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition-colors text-sm font-medium flex items-center gap-2"
-                          >
-                            <Plus className="w-4 h-4" />
-                            Add Measure
-                          </button>
-                        </div>
+                                const description =
+                                  row.kind === 'formula'
+                                    ? (row.item.description || '—')
+                                  : row.kind === 'hierarchy'
+                                    ? '—'
+                                  : row.item.description || '—';
 
-                        {currentTable.measures.length === 0 ? (
-                          <div className="border border-neutral-300 rounded-lg p-8 text-center">
-                            <p className="text-sm text-neutral-600">No measures defined yet</p>
-                          </div>
-                        ) : (
-                          <div className="border border-neutral-300 rounded-lg overflow-hidden">
-                            {/* Measures Table Header */}
-                            <div className="bg-neutral-100 border-b border-neutral-300">
-                              <div className="grid grid-cols-12 gap-4 px-4 py-3">
-                                <span className="col-span-3 text-sm font-medium text-neutral-700">Column Name</span>
-                                <span className="col-span-2 text-sm font-medium text-neutral-700">Data Type</span>
-                                <span className="col-span-3 text-sm font-medium text-neutral-700">Synonyms</span>
-                                <span className="col-span-3 text-sm font-medium text-neutral-700">Description</span>
-                                <span className="col-span-1 text-sm font-medium text-neutral-700 text-center">Actions</span>
-                              </div>
-                            </div>
-
-                            {/* Measures Table Rows */}
-                            {currentTable.measures.map((measure, index) => (
-                              <div
-                                key={measure.id}
-                                className={`bg-white hover:bg-neutral-50 transition-colors cursor-pointer ${index < currentTable.measures.length - 1 ? 'border-b border-neutral-200' : ''
-                                  }`}
-                                onClick={() => openSidePane('measure', measure, index)}
-                              >
-                                <div className="grid grid-cols-12 gap-4 px-4 py-3 items-center">
-                                  <span className="col-span-3 text-sm text-neutral-900 font-medium">{measure.columnName}</span>
-                                  <span className="col-span-2 text-sm text-neutral-600">{measure.dataType}</span>
-                                  <span className="col-span-3 text-sm text-neutral-600">{measure.synonyms || '-'}</span>
-                                  <span className="col-span-3 text-sm text-neutral-600 truncate">{measure.description || '-'}</span>
-                                  <div className="col-span-1 flex justify-center">
-                                    <button
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        deleteItem('measure', index);
-                                      }}
-                                      className="text-red-600 hover:text-red-800"
-                                    >
-                                      <Trash2 className="w-4 h-4" />
-                                    </button>
-                                  </div>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Formulas Section */}
-                      <div className="mb-8">
-                        <div className="flex items-center justify-between mb-4">
-                          <div>
-                            <h4 className="text-lg font-medium text-neutral-900">Formulas</h4>
-                            <p className="text-xs text-neutral-500 mt-1">Calculated metrics with expressions</p>
-                          </div>
-                          <button
-                            onClick={() => openSidePane('formula')}
-                            className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition-colors text-sm font-medium flex items-center gap-2"
-                          >
-                            <Plus className="w-4 h-4" />
-                            Add Formula
-                          </button>
-                        </div>
-
-                        {currentTable.formulas.length === 0 ? (
-                          <div className="border border-neutral-300 rounded-lg p-8 text-center">
-                            <p className="text-sm text-neutral-600">No formulas defined yet</p>
-                          </div>
-                        ) : (
-                          <div className="border border-neutral-300 rounded-lg overflow-hidden">
-                            {/* Formulas Table Header */}
-                            <div className="bg-neutral-100 border-b border-neutral-300">
-                              <div className="grid grid-cols-12 gap-4 px-4 py-3">
-                                <span className="col-span-3 text-sm font-medium text-neutral-700">Formula Name</span>
-                                <span className="col-span-4 text-sm font-medium text-neutral-700">Expression</span>
-                                <span className="col-span-2 text-sm font-medium text-neutral-700">Sentiment</span>
-                                <span className="col-span-2 text-sm font-medium text-neutral-700">Goal</span>
-                                <span className="col-span-1 text-sm font-medium text-neutral-700 text-center">Actions</span>
-                              </div>
-                            </div>
-
-                            {/* Formulas Table Rows */}
-                            {currentTable.formulas.map((formula, index) => (
-                              <div
-                                key={formula.id}
-                                className={`bg-white hover:bg-neutral-50 transition-colors cursor-pointer ${index < currentTable.formulas.length - 1 ? 'border-b border-neutral-200' : ''
-                                  }`}
-                                onClick={() => openSidePane('formula', formula, index)}
-                              >
-                                <div className="grid grid-cols-12 gap-4 px-4 py-3 items-center">
-                                  <span className="col-span-3 text-sm text-neutral-900 font-medium">{formula.name}</span>
-                                  <span className="col-span-4 text-sm text-neutral-600 font-mono text-xs">{formula.expression}</span>
-                                  <div className="col-span-2 flex items-center gap-2">
-                                    {formula.sentiment === 'positive' ? (
-                                      <TrendingUp className="w-4 h-4 text-green-600" />
-                                    ) : formula.sentiment === 'negative' ? (
-                                      <TrendingDown className="w-4 h-4 text-red-600" />
-                                    ) : (
-                                      <Minus className="w-4 h-4 text-neutral-400" />
-                                    )}
-                                    <span className="text-sm text-neutral-600 capitalize">{formula.sentiment}</span>
-                                  </div>
-                                  <span className="col-span-2 text-sm text-neutral-600">{formula.goalTarget ? `${formula.goalTarget} · ${formula.goalDirection === 'lower_is_better' ? '↓ lower' : '↑ higher'}` : '—'}</span>
-                                  <div className="col-span-1 flex justify-center">
-                                    <button
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        deleteItem('formula', index);
-                                      }}
-                                      className="text-red-600 hover:text-red-800"
-                                    >
-                                      <Trash2 className="w-4 h-4" />
-                                    </button>
-                                  </div>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-
-
-                      {/* Hierarchies Section */}
-                      <div className="mb-8">
-                        <div className="flex items-center justify-between mb-4">
-                          <h4 className="text-lg font-medium text-neutral-900">Hierarchies</h4>
-                          <button
-                            onClick={() => openSidePane('hierarchy')}
-                            className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition-colors text-sm font-medium flex items-center gap-2"
-                          >
-                            <Plus className="w-4 h-4" />
-                            Add Hierarchy
-                          </button>
-                        </div>
-
-                        {currentTable.hierarchies.length === 0 ? (
-                          <div className="border border-neutral-300 rounded-lg p-8 text-center">
-                            <p className="text-sm text-neutral-600">No hierarchies defined yet</p>
-                          </div>
-                        ) : (
-                          <div className="space-y-3">
-                            {currentTable.hierarchies.map((hierarchy, index) => (
-                              <div
-                                key={hierarchy.id}
-                                className="border border-neutral-300 rounded-lg p-4 hover:bg-neutral-50 cursor-pointer transition-colors"
-                                onClick={() => openSidePane('hierarchy', hierarchy, index)}
-                              >
-                                <div className="flex items-start justify-between mb-3">
-                                  <h5 className="text-sm font-medium text-neutral-900">{hierarchy.name}</h5>
-                                  <button
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      deleteItem('hierarchy', index);
-                                    }}
-                                    className="text-red-600 hover:text-red-800"
+                                return (
+                                  <div
+                                    key={`${row.kind}-${row.index}`}
+                                    className={`bg-white hover:bg-neutral-50 transition-colors cursor-pointer ${idx < rows.length - 1 ? 'border-b border-neutral-200' : ''}`}
+                                    onClick={() => openSidePane(row.kind as any, row.item, row.index)}
                                   >
-                                    <Trash2 className="w-4 h-4" />
-                                  </button>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  {hierarchy.levels.map((level, idx) => (
-                                    <div key={idx} className="flex items-center gap-2">
-                                      <span className="inline-flex items-center px-3 py-1 bg-blue-100 text-blue-800 rounded text-xs font-medium">
-                                        {level}
-                                      </span>
-                                      {idx < hierarchy.levels.length - 1 && (
-                                        <span className="text-neutral-400">→</span>
-                                      )}
+                                    <div className="grid grid-cols-12 gap-3 px-4 py-3 items-center">
+                                      <div className="col-span-3 flex items-center gap-1.5 min-w-0">
+                                        <span className="text-sm text-neutral-900 font-medium truncate">{name}</span>
+                                        {row.kind === 'dimension' && (row.item as any).keyType === 'primary' && (
+                                          <span className="inline-flex items-center px-1.5 py-0.5 bg-blue-100 text-blue-700 rounded text-[10px] font-medium flex-shrink-0">PK</span>
+                                        )}
+                                        {row.kind === 'dimension' && (row.item as any).keyType === 'foreign' && (
+                                          <span className="inline-flex items-center px-1.5 py-0.5 bg-purple-100 text-purple-700 rounded text-[10px] font-medium flex-shrink-0">FK</span>
+                                        )}
+                                      </div>
+                                      <div className="col-span-2">
+                                        <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${meta.color}`}>{meta.label}</span>
+                                      </div>
+                                      <span className="col-span-2 text-sm text-neutral-600">{dataType}</span>
+                                      <span className="col-span-2 text-xs text-neutral-600 truncate font-mono">{synonymsOrDetails}</span>
+                                      <span className="col-span-2 text-xs text-neutral-600 truncate">{description}</span>
+                                      <div className="col-span-1 flex justify-center">
+                                        <button
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            deleteItem(row.kind, row.index);
+                                          }}
+                                          className="text-red-600 hover:text-red-800"
+                                        >
+                                          <Trash2 className="w-4 h-4" />
+                                        </button>
+                                      </div>
                                     </div>
-                                  ))}
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          );
+                        })()}
                       </div>
                     </div>
                   )}
@@ -2608,6 +2457,19 @@ export default function SemanticLayerDetail() {
                                 className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                                 placeholder="e.g., USD, count, percentage"
                               />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium text-neutral-700 mb-2">Sentiment</label>
+                              <select
+                                value={editingItem?.sentiment || 'neutral'}
+                                onChange={(e) => setEditingItem({ ...editingItem, sentiment: e.target.value })}
+                                className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                              >
+                                <option value="positive">Positive — higher values are better (e.g., Revenue)</option>
+                                <option value="negative">Negative — lower values are better (e.g., Refunds)</option>
+                                <option value="neutral">Neutral — no directional preference (e.g., Quantity)</option>
+                              </select>
+                              <p className="text-xs text-neutral-500 mt-1">Helps the AI interpret whether increases are good or bad for this measure.</p>
                             </div>
                             <div>
                               <label className="block text-sm font-medium text-neutral-700 mb-2">Description</label>
@@ -3400,43 +3262,68 @@ export default function SemanticLayerDetail() {
 
                 <div className="flex-1 overflow-y-auto p-6">
                   {relationshipStep === 1 ? (
-                    <div>
-                      <h4 className="text-sm font-medium text-neutral-900 mb-4">Select a Lookup</h4>
-                      <p className="text-xs text-neutral-600 mb-4">
-                        Choose from suggested lookups based on your selected tables
-                      </p>
+                    <div className="space-y-5">
+                      {/* Tables with PK fields */}
+                      <div>
+                        <h4 className="text-xs font-semibold text-neutral-500 uppercase tracking-wide mb-2">Available Tables</h4>
+                        <div className="space-y-2">
+                          {tables.map((tbl) => {
+                            const pkFields = tbl.dimensions.filter((d: any) => d.keyType === 'primary');
+                            return (
+                              <div key={tbl.id} className="border border-neutral-200 rounded-lg px-3 py-2 bg-neutral-50">
+                                <p className="text-sm font-medium text-neutral-900 mb-1">{tbl.name}</p>
+                                {pkFields.length > 0 ? (
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {pkFields.map((pk: any) => (
+                                      <span key={pk.id} className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-100 text-blue-700 rounded text-xs font-medium">
+                                        <span className="text-[10px] font-bold">PK</span> {pk.columnName}
+                                      </span>
+                                    ))}
+                                  </div>
+                                ) : (
+                                  <p className="text-xs text-neutral-400 italic">No primary key defined</p>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
 
-                      <div className="space-y-2">
+                      {/* Available Lookups */}
+                      <div>
+                        <h4 className="text-xs font-semibold text-neutral-500 uppercase tracking-wide mb-2">Available Lookups</h4>
                         {getSuggestedLookups().length === 0 ? (
                           <div className="border border-neutral-300 rounded-lg p-4 text-center">
                             <p className="text-sm text-neutral-600">No suggested lookups available</p>
-                            <p className="text-xs text-neutral-500 mt-1">Add more tables to see suggestions</p>
+                            <p className="text-xs text-neutral-500 mt-1">Add more tables with primary keys to see suggestions</p>
                           </div>
                         ) : (
-                          getSuggestedLookups().map(lookup => (
-                            <button
-                              key={lookup.id}
-                              onClick={() => {
-                                setSelectedLookup(lookup);
-                                const paths = getAvailablePathsForLookup(lookup);
-                                setAvailablePaths(paths);
-                                if (paths.length > 0) {
-                                  setSelectedPath(paths[0].id);
-                                }
-                                setRelationshipStep(2);
-                              }}
-                              className="w-full text-left border border-neutral-300 rounded-lg p-3 hover:bg-blue-50 hover:border-blue-300 transition-colors"
-                            >
-                              <div className="flex items-center gap-2 mb-1">
-                                <span className="text-sm font-medium text-neutral-900">{lookup.from}</span>
-                                <span className="text-neutral-400">→</span>
-                                <span className="text-sm font-medium text-neutral-900">{lookup.to}</span>
-                              </div>
-                              <p className="text-xs text-neutral-600">
-                                {lookup.fromTable}.{lookup.fromColumn} → {lookup.toTable}.{lookup.toColumn}
-                              </p>
-                            </button>
-                          ))
+                          <div className="space-y-2">
+                            {getSuggestedLookups().map(lookup => (
+                              <button
+                                key={lookup.id}
+                                onClick={() => {
+                                  setSelectedLookup(lookup);
+                                  const paths = getAvailablePathsForLookup(lookup);
+                                  setAvailablePaths(paths);
+                                  if (paths.length > 0) {
+                                    setSelectedPath(paths[0].id);
+                                  }
+                                  setRelationshipStep(2);
+                                }}
+                                className="w-full text-left border border-neutral-300 rounded-lg p-3 hover:bg-blue-50 hover:border-blue-300 transition-colors"
+                              >
+                                <div className="flex items-center gap-2 mb-1">
+                                  <span className="text-sm font-medium text-neutral-900">{lookup.from}</span>
+                                  <span className="text-neutral-400">→</span>
+                                  <span className="text-sm font-medium text-neutral-900">{lookup.to}</span>
+                                </div>
+                                <p className="text-xs text-neutral-600">
+                                  {lookup.fromTable}.<span className="font-medium">{lookup.fromColumn}</span> → {lookup.toTable}.<span className="font-medium">{lookup.toColumn}</span>
+                                </p>
+                              </button>
+                            ))}
+                          </div>
                         )}
                       </div>
                     </div>
