@@ -1389,7 +1389,7 @@ export default function SemanticLayerDetail() {
                         <span className="text-sm font-medium text-neutral-700">Use Sample Data</span>
                       </label>
                       <p className="text-xs text-neutral-500 mt-1 ml-6">
-                        Enable this to use sample data for testing and validation
+                        When enabled, a sample of your data will be shared with the LLM to help it better understand your dataset. PII columns will not be included.
                       </p>
                     </div>
                   </div>
@@ -1401,7 +1401,7 @@ export default function SemanticLayerDetail() {
                       <div className="flex-1">
                         <h4 className="text-sm font-medium text-neutral-900">PDF Documents</h4>
                         <p className="text-xs text-neutral-600 mt-1">
-                          Upload PDF documents to provide additional context for Cortex Analyst.
+                          Upload PDF documents to provide additional context.
                         </p>
                       </div>
                     </div>
@@ -2378,7 +2378,11 @@ export default function SemanticLayerDetail() {
                             {/* SCD Type II Validity */}
                             <div className="border border-neutral-200 rounded-lg p-3 bg-neutral-50 space-y-2">
                               <p className="text-sm font-medium text-neutral-700">SCD Type II Validity</p>
-                              <p className="text-xs text-neutral-500">For tables that track historical changes — mark which column holds the start/end of each row's validity window (e.g. customer address history).</p>
+                              <p className="text-xs text-neutral-500">For tables that track historical changes — mark which column holds the start/end of each row's validity window.</p>
+                              <div className="mt-1.5 bg-white border border-neutral-200 rounded p-2.5 space-y-1">
+                                <p className="text-xs font-medium text-neutral-600">Example</p>
+                                <p className="text-xs text-neutral-500">A customer moves from New York to California. Instead of overwriting the existing row, a new row is inserted with the updated address. The old row receives a <span className="font-mono text-neutral-700">valid_to</span> date marking when it expired, and the new row is given a <span className="font-mono text-neutral-700">valid_from</span> date — preserving the full address history over time.</p>
+                              </div>
                               <div className="flex gap-6 pt-1">
                                 <label className="flex items-center gap-2 cursor-pointer">
                                   <input
