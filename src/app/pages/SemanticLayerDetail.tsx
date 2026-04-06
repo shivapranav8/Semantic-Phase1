@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router';
-import { ArrowLeft, Save, Plus, Trash2, Search, Edit2, TrendingUp, TrendingDown, Minus, X, Upload, File, Sparkles, Wand2, Check, Zap } from 'lucide-react';
+import { ArrowLeft, Save, Plus, Trash2, Search, Edit2, TrendingUp, TrendingDown, Minus, X, Upload, File, Sparkles, Wand2, Check, Zap, ChevronRight } from 'lucide-react';
 import { TopBar } from '../components/TopBar';
 import { Sidebar } from '../components/Sidebar';
 import { useSemanticLayer } from '../context/SemanticLayerContext';
