@@ -1935,139 +1935,216 @@ export default function SemanticLayerDetail() {
 
 
 
-                      {/* Unified Columns & Formulas Table */}
+                      {/* Time Dimensions Section */}
                       <div className="mb-8">
                         <div className="flex items-center justify-between mb-4">
                           <div>
-                            <h4 className="text-lg font-medium text-neutral-900">Columns &amp; Formulas</h4>
-                            <p className="text-xs text-neutral-500 mt-1">All dimensions, measures, time dimensions, formulas, and hierarchies for this table</p>
+                            <h4 className="text-lg font-medium text-neutral-900">Time Dimensions</h4>
+                            <p className="text-xs text-neutral-500 mt-1">Date and time fields with granularity settings</p>
                           </div>
-                          <div className="flex items-center gap-2 flex-wrap justify-end">
-                            <button onClick={() => openSidePane('timeDimension')} className="px-3 py-1.5 text-xs font-medium bg-green-50 text-green-700 border border-green-200 rounded hover:bg-green-100 transition-colors flex items-center gap-1"><Plus className="w-3.5 h-3.5" /> Time Dim</button>
-                            <button onClick={() => openSidePane('dimension')} className="px-3 py-1.5 text-xs font-medium bg-cyan-50 text-cyan-700 border border-cyan-200 rounded hover:bg-cyan-100 transition-colors flex items-center gap-1"><Plus className="w-3.5 h-3.5" /> Dimension</button>
-                            <button onClick={() => openSidePane('measure')} className="px-3 py-1.5 text-xs font-medium bg-orange-50 text-orange-700 border border-orange-200 rounded hover:bg-orange-100 transition-colors flex items-center gap-1"><Plus className="w-3.5 h-3.5" /> Measure</button>
-                            <button onClick={() => openSidePane('formula')} className="px-3 py-1.5 text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200 rounded hover:bg-blue-100 transition-colors flex items-center gap-1"><Plus className="w-3.5 h-3.5" /> Formula</button>
-                            <button onClick={() => openSidePane('hierarchy')} className="px-3 py-1.5 text-xs font-medium bg-purple-50 text-purple-700 border border-purple-200 rounded hover:bg-purple-100 transition-colors flex items-center gap-1"><Plus className="w-3.5 h-3.5" /> Hierarchy</button>
-                          </div>
+                          <button onClick={() => openSidePane('timeDimension')} className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition-colors text-sm font-medium flex items-center gap-2">
+                            <Plus className="w-4 h-4" /> Add Time Dimension
+                          </button>
                         </div>
-
-                        {(() => {
-                          type UnifiedRow =
-                            | { kind: 'timeDimension'; item: any; index: number }
-                            | { kind: 'dimension';     item: any; index: number }
-                            | { kind: 'measure';       item: any; index: number }
-                            | { kind: 'formula';       item: any; index: number }
-                            | { kind: 'hierarchy';     item: any; index: number };
-
-                          const rows: UnifiedRow[] = [
-                            ...timeDimensions.map((item, index) => ({ kind: 'timeDimension' as const, item, index })),
-                            ...currentTable.dimensions.map((item, index) => ({ kind: 'dimension' as const, item, index })),
-                            ...currentTable.measures.map((item, index) => ({ kind: 'measure' as const, item, index })),
-                            ...currentTable.formulas.map((item, index) => ({ kind: 'formula' as const, item, index })),
-                            ...currentTable.hierarchies.map((item, index) => ({ kind: 'hierarchy' as const, item, index })),
-                          ];
-
-                          if (rows.length === 0) {
-                            return (
-                              <div className="border border-neutral-300 rounded-lg p-8 text-center">
-                                <p className="text-sm text-neutral-600">No columns or formulas defined yet</p>
-                                <p className="text-xs text-neutral-500 mt-1">Use the buttons above to add items</p>
+                        {timeDimensions.length === 0 ? (
+                          <div className="border border-neutral-300 rounded-lg p-8 text-center">
+                            <p className="text-sm text-neutral-600">No time dimensions defined yet</p>
+                          </div>
+                        ) : (
+                          <div className="border border-neutral-300 rounded-lg overflow-hidden">
+                            <div className="bg-neutral-100 border-b border-neutral-300">
+                              <div className="grid grid-cols-12 gap-4 px-4 py-3">
+                                <span className="col-span-3 text-sm font-medium text-neutral-700">Column Name</span>
+                                <span className="col-span-2 text-sm font-medium text-neutral-700">Time Granularity</span>
+                                <span className="col-span-3 text-sm font-medium text-neutral-700">Synonyms</span>
+                                <span className="col-span-3 text-sm font-medium text-neutral-700">Description</span>
+                                <span className="col-span-1 text-sm font-medium text-neutral-700 text-center">Actions</span>
                               </div>
-                            );
-                          }
-
-                          const categoryMeta: Record<string, { label: string; color: string }> = {
-                            timeDimension: { label: 'Time Dim',  color: 'bg-green-100 text-green-700' },
-                            dimension:     { label: 'Dimension', color: 'bg-cyan-100 text-cyan-700' },
-                            measure:       { label: 'Measure',   color: 'bg-orange-100 text-orange-700' },
-                            formula:       { label: 'Formula',   color: 'bg-blue-100 text-blue-700' },
-                            hierarchy:     { label: 'Hierarchy', color: 'bg-purple-100 text-purple-700' },
-                          };
-
-                          return (
-                            <div className="border border-neutral-300 rounded-lg overflow-hidden">
-                              {/* Header */}
-                              <div className="bg-neutral-100 border-b border-neutral-300">
-                                <div className="grid grid-cols-12 gap-3 px-4 py-3">
-                                  <span className="col-span-3 text-sm font-medium text-neutral-700">Name</span>
-                                  <span className="col-span-2 text-sm font-medium text-neutral-700">Category</span>
-                                  <span className="col-span-2 text-sm font-medium text-neutral-700">Data Type</span>
-                                  <span className="col-span-2 text-sm font-medium text-neutral-700">Synonyms / Details</span>
-                                  <span className="col-span-2 text-sm font-medium text-neutral-700">Description</span>
-                                  <span className="col-span-1 text-sm font-medium text-neutral-700 text-center">Actions</span>
+                            </div>
+                            {timeDimensions.map((timeDimension, index) => (
+                              <div key={timeDimension.id} className={`bg-white hover:bg-neutral-50 transition-colors cursor-pointer ${index < timeDimensions.length - 1 ? 'border-b border-neutral-200' : ''}`} onClick={() => openSidePane('timeDimension', timeDimension, index)}>
+                                <div className="grid grid-cols-12 gap-4 px-4 py-3 items-center">
+                                  <span className="col-span-3 text-sm text-neutral-900 font-medium">{timeDimension.columnName}</span>
+                                  <span className="col-span-2"><span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">{timeDimension.timeGranularity}</span></span>
+                                  <span className="col-span-3 text-sm text-neutral-600">{timeDimension.synonyms || '-'}</span>
+                                  <span className="col-span-3 text-sm text-neutral-600 truncate">{timeDimension.description || '-'}</span>
+                                  <div className="col-span-1 flex justify-center">
+                                    <button onClick={(e) => { e.stopPropagation(); deleteItem('timeDimension', index); }} className="text-red-600 hover:text-red-800"><Trash2 className="w-4 h-4" /></button>
+                                  </div>
                                 </div>
                               </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
 
-                              {/* Rows */}
-                              {rows.map((row, idx) => {
-                                const meta = categoryMeta[row.kind];
-                                const name =
-                                  row.kind === 'formula' || row.kind === 'hierarchy'
-                                    ? row.item.name
-                                    : row.item.columnName;
-
-                                const dataType =
-                                  row.kind === 'timeDimension' ? 'DATE'
-                                  : row.kind === 'dimension'   ? row.item.dataType
-                                  : row.kind === 'measure'     ? row.item.dataType
-                                  : '—';
-
-                                const synonymsOrDetails =
-                                  row.kind === 'hierarchy'
-                                    ? (row.item.levels || []).join(' → ')
-                                  : row.kind === 'formula'
-                                    ? row.item.expression
-                                  : row.kind === 'timeDimension'
-                                    ? row.item.timeGranularity
-                                  : row.item.synonyms || '—';
-
-                                const description =
-                                  row.kind === 'formula'
-                                    ? (row.item.description || '—')
-                                  : row.kind === 'hierarchy'
-                                    ? '—'
-                                  : row.item.description || '—';
-
-                                return (
-                                  <div
-                                    key={`${row.kind}-${row.index}`}
-                                    className={`bg-white hover:bg-neutral-50 transition-colors cursor-pointer ${idx < rows.length - 1 ? 'border-b border-neutral-200' : ''}`}
-                                    onClick={() => openSidePane(row.kind as any, row.item, row.index)}
-                                  >
-                                    <div className="grid grid-cols-12 gap-3 px-4 py-3 items-center">
-                                      <div className="col-span-3 flex items-center gap-1.5 min-w-0">
-                                        <span className="text-sm text-neutral-900 font-medium truncate">{name}</span>
-                                        {row.kind === 'dimension' && (row.item as any).keyType === 'primary' && (
-                                          <span className="inline-flex items-center px-1.5 py-0.5 bg-blue-100 text-blue-700 rounded text-[10px] font-medium flex-shrink-0">PK</span>
-                                        )}
-                                        {row.kind === 'dimension' && (row.item as any).keyType === 'foreign' && (
-                                          <span className="inline-flex items-center px-1.5 py-0.5 bg-purple-100 text-purple-700 rounded text-[10px] font-medium flex-shrink-0">FK</span>
-                                        )}
-                                      </div>
-                                      <div className="col-span-2">
-                                        <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${meta.color}`}>{meta.label}</span>
-                                      </div>
-                                      <span className="col-span-2 text-sm text-neutral-600">{dataType}</span>
-                                      <span className="col-span-2 text-xs text-neutral-600 truncate font-mono">{synonymsOrDetails}</span>
-                                      <span className="col-span-2 text-xs text-neutral-600 truncate">{description}</span>
-                                      <div className="col-span-1 flex justify-center">
-                                        <button
-                                          onClick={(e) => {
-                                            e.stopPropagation();
-                                            deleteItem(row.kind, row.index);
-                                          }}
-                                          className="text-red-600 hover:text-red-800"
-                                        >
-                                          <Trash2 className="w-4 h-4" />
-                                        </button>
-                                      </div>
-                                    </div>
-                                  </div>
-                                );
-                              })}
+                      {/* Dimensions Section */}
+                      <div className="mb-8">
+                        <div className="flex items-center justify-between mb-4">
+                          <h4 className="text-lg font-medium text-neutral-900">Dimensions</h4>
+                          <button onClick={() => openSidePane('dimension')} className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition-colors text-sm font-medium flex items-center gap-2">
+                            <Plus className="w-4 h-4" /> Add Dimension
+                          </button>
+                        </div>
+                        {currentTable.dimensions.length === 0 ? (
+                          <div className="border border-neutral-300 rounded-lg p-8 text-center">
+                            <p className="text-sm text-neutral-600">No dimensions defined yet</p>
+                          </div>
+                        ) : (
+                          <div className="border border-neutral-300 rounded-lg overflow-hidden">
+                            <div className="bg-neutral-100 border-b border-neutral-300">
+                              <div className="grid grid-cols-12 gap-4 px-4 py-3">
+                                <span className="col-span-3 text-sm font-medium text-neutral-700">Column Name</span>
+                                <span className="col-span-2 text-sm font-medium text-neutral-700">Data Type</span>
+                                <span className="col-span-3 text-sm font-medium text-neutral-700">Synonyms</span>
+                                <span className="col-span-3 text-sm font-medium text-neutral-700">Description</span>
+                                <span className="col-span-1 text-sm font-medium text-neutral-700 text-center">Actions</span>
+                              </div>
                             </div>
-                          );
-                        })()}
+                            {currentTable.dimensions.map((dimension, index) => (
+                              <div key={dimension.id} className={`bg-white hover:bg-neutral-50 transition-colors cursor-pointer ${index < currentTable.dimensions.length - 1 ? 'border-b border-neutral-200' : ''}`} onClick={() => openSidePane('dimension', dimension, index)}>
+                                <div className="grid grid-cols-12 gap-4 px-4 py-3 items-center">
+                                  <span className="col-span-3 text-sm text-neutral-900 font-medium">{dimension.columnName}</span>
+                                  <div className="col-span-2 flex items-center gap-1.5 flex-wrap">
+                                    <span className="text-sm text-neutral-600">{dimension.dataType}</span>
+                                    {(dimension as any).isEnum && <span className="inline-flex items-center px-1.5 py-0.5 bg-amber-100 text-amber-700 rounded text-xs font-medium">Enum</span>}
+                                    {(dimension as any).keyType === 'primary' && <span className="inline-flex items-center px-1.5 py-0.5 bg-blue-100 text-blue-700 rounded text-xs font-medium">PK</span>}
+                                    {(dimension as any).keyType === 'foreign' && <span className="inline-flex items-center px-1.5 py-0.5 bg-purple-100 text-purple-700 rounded text-xs font-medium">FK</span>}
+                                    {(dimension as any).keyType === 'composite' && <span className="inline-flex items-center px-1.5 py-0.5 bg-green-100 text-green-700 rounded text-xs font-medium">CK</span>}
+                                  </div>
+                                  <span className="col-span-3 text-sm text-neutral-600">{dimension.synonyms || '-'}</span>
+                                  <span className="col-span-3 text-sm text-neutral-600 truncate">{dimension.description || '-'}</span>
+                                  <div className="col-span-1 flex justify-center">
+                                    <button onClick={(e) => { e.stopPropagation(); deleteItem('dimension', index); }} className="text-red-600 hover:text-red-800"><Trash2 className="w-4 h-4" /></button>
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Measures Section */}
+                      <div className="mb-8">
+                        <div className="flex items-center justify-between mb-4">
+                          <div>
+                            <h4 className="text-lg font-medium text-neutral-900">Measures</h4>
+                            <p className="text-xs text-neutral-500 mt-1">Raw numeric fields that can be aggregated</p>
+                          </div>
+                          <button onClick={() => openSidePane('measure')} className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition-colors text-sm font-medium flex items-center gap-2">
+                            <Plus className="w-4 h-4" /> Add Measure
+                          </button>
+                        </div>
+                        {currentTable.measures.length === 0 ? (
+                          <div className="border border-neutral-300 rounded-lg p-8 text-center">
+                            <p className="text-sm text-neutral-600">No measures defined yet</p>
+                          </div>
+                        ) : (
+                          <div className="border border-neutral-300 rounded-lg overflow-hidden">
+                            <div className="bg-neutral-100 border-b border-neutral-300">
+                              <div className="grid grid-cols-12 gap-4 px-4 py-3">
+                                <span className="col-span-3 text-sm font-medium text-neutral-700">Column Name</span>
+                                <span className="col-span-2 text-sm font-medium text-neutral-700">Data Type</span>
+                                <span className="col-span-3 text-sm font-medium text-neutral-700">Synonyms</span>
+                                <span className="col-span-3 text-sm font-medium text-neutral-700">Description</span>
+                                <span className="col-span-1 text-sm font-medium text-neutral-700 text-center">Actions</span>
+                              </div>
+                            </div>
+                            {currentTable.measures.map((measure, index) => (
+                              <div key={measure.id} className={`bg-white hover:bg-neutral-50 transition-colors cursor-pointer ${index < currentTable.measures.length - 1 ? 'border-b border-neutral-200' : ''}`} onClick={() => openSidePane('measure', measure, index)}>
+                                <div className="grid grid-cols-12 gap-4 px-4 py-3 items-center">
+                                  <span className="col-span-3 text-sm text-neutral-900 font-medium">{measure.columnName}</span>
+                                  <span className="col-span-2 text-sm text-neutral-600">{measure.dataType}</span>
+                                  <span className="col-span-3 text-sm text-neutral-600">{measure.synonyms || '-'}</span>
+                                  <span className="col-span-3 text-sm text-neutral-600 truncate">{measure.description || '-'}</span>
+                                  <div className="col-span-1 flex justify-center">
+                                    <button onClick={(e) => { e.stopPropagation(); deleteItem('measure', index); }} className="text-red-600 hover:text-red-800"><Trash2 className="w-4 h-4" /></button>
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Formulas Section */}
+                      <div className="mb-8">
+                        <div className="flex items-center justify-between mb-4">
+                          <div>
+                            <h4 className="text-lg font-medium text-neutral-900">Formulas</h4>
+                            <p className="text-xs text-neutral-500 mt-1">Calculated metrics with expressions</p>
+                          </div>
+                          <button onClick={() => openSidePane('formula')} className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition-colors text-sm font-medium flex items-center gap-2">
+                            <Plus className="w-4 h-4" /> Add Formula
+                          </button>
+                        </div>
+                        {currentTable.formulas.length === 0 ? (
+                          <div className="border border-neutral-300 rounded-lg p-8 text-center">
+                            <p className="text-sm text-neutral-600">No formulas defined yet</p>
+                          </div>
+                        ) : (
+                          <div className="border border-neutral-300 rounded-lg overflow-hidden">
+                            <div className="bg-neutral-100 border-b border-neutral-300">
+                              <div className="grid grid-cols-12 gap-4 px-4 py-3">
+                                <span className="col-span-3 text-sm font-medium text-neutral-700">Formula Name</span>
+                                <span className="col-span-4 text-sm font-medium text-neutral-700">Expression</span>
+                                <span className="col-span-2 text-sm font-medium text-neutral-700">Sentiment</span>
+                                <span className="col-span-2 text-sm font-medium text-neutral-700">Goal</span>
+                                <span className="col-span-1 text-sm font-medium text-neutral-700 text-center">Actions</span>
+                              </div>
+                            </div>
+                            {currentTable.formulas.map((formula, index) => (
+                              <div key={formula.id} className={`bg-white hover:bg-neutral-50 transition-colors cursor-pointer ${index < currentTable.formulas.length - 1 ? 'border-b border-neutral-200' : ''}`} onClick={() => openSidePane('formula', formula, index)}>
+                                <div className="grid grid-cols-12 gap-4 px-4 py-3 items-center">
+                                  <span className="col-span-3 text-sm text-neutral-900 font-medium">{formula.name}</span>
+                                  <span className="col-span-4 text-sm text-neutral-600 font-mono text-xs">{formula.expression}</span>
+                                  <div className="col-span-2 flex items-center gap-2">
+                                    {formula.sentiment === 'positive' ? <TrendingUp className="w-4 h-4 text-green-600" /> : formula.sentiment === 'negative' ? <TrendingDown className="w-4 h-4 text-red-600" /> : <Minus className="w-4 h-4 text-neutral-400" />}
+                                    <span className="text-sm text-neutral-600 capitalize">{formula.sentiment}</span>
+                                  </div>
+                                  <span className="col-span-2 text-sm text-neutral-600">{formula.goalTarget ? `${formula.goalTarget} · ${formula.goalDirection === 'lower_is_better' ? '↓ lower' : '↑ higher'}` : '—'}</span>
+                                  <div className="col-span-1 flex justify-center">
+                                    <button onClick={(e) => { e.stopPropagation(); deleteItem('formula', index); }} className="text-red-600 hover:text-red-800"><Trash2 className="w-4 h-4" /></button>
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Hierarchies Section */}
+                      <div className="mb-8">
+                        <div className="flex items-center justify-between mb-4">
+                          <h4 className="text-lg font-medium text-neutral-900">Hierarchies</h4>
+                          <button onClick={() => openSidePane('hierarchy')} className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition-colors text-sm font-medium flex items-center gap-2">
+                            <Plus className="w-4 h-4" /> Add Hierarchy
+                          </button>
+                        </div>
+                        {currentTable.hierarchies.length === 0 ? (
+                          <div className="border border-neutral-300 rounded-lg p-8 text-center">
+                            <p className="text-sm text-neutral-600">No hierarchies defined yet</p>
+                          </div>
+                        ) : (
+                          <div className="space-y-3">
+                            {currentTable.hierarchies.map((hierarchy, index) => (
+                              <div key={hierarchy.id} className="border border-neutral-300 rounded-lg p-4 hover:bg-neutral-50 cursor-pointer transition-colors" onClick={() => openSidePane('hierarchy', hierarchy, index)}>
+                                <div className="flex items-start justify-between mb-3">
+                                  <h5 className="text-sm font-medium text-neutral-900">{hierarchy.name}</h5>
+                                  <button onClick={(e) => { e.stopPropagation(); deleteItem('hierarchy', index); }} className="text-red-600 hover:text-red-800"><Trash2 className="w-4 h-4" /></button>
+                                </div>
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  {(hierarchy.levels || []).map((level: string, li: number) => (
+                                    <span key={li} className="contents">
+                                      <span className="inline-flex items-center px-2 py-1 bg-neutral-100 text-neutral-700 rounded text-xs font-medium">{level}</span>
+                                      {li < (hierarchy.levels || []).length - 1 && <ChevronRight className="w-3 h-3 text-neutral-400" />}
+                                    </span>
+                                  ))}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     </div>
                   )}
