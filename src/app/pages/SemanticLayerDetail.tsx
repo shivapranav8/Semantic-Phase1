@@ -2180,58 +2180,32 @@ export default function SemanticLayerDetail() {
                           <div className="space-y-4">
                             <div>
                               <label className="block text-sm font-medium text-neutral-700 mb-2">Column Name</label>
-                              <input
-                                type="text"
-                                value={editingItem?.columnName || ''}
-                                onChange={(e) => setEditingItem({ ...editingItem, columnName: e.target.value })}
-                                className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                placeholder="e.g., Order ID, Email ID"
-                              />
+                              <input type="text" value={editingItem?.columnName || ''} onChange={(e) => setEditingItem({ ...editingItem, columnName: e.target.value })} className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="e.g., Order ID, Email ID" />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium text-neutral-700 mb-2">Synonyms</label>
+                              <input type="text" value={editingItem?.synonyms || ''} onChange={(e) => setEditingItem({ ...editingItem, synonyms: e.target.value })} className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="e.g., id, identifier, key" />
+                              <p className="text-xs text-neutral-500 mt-1">Comma-separated alternative names</p>
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium text-neutral-700 mb-2">Description</label>
+                              <textarea value={editingItem?.description || ''} onChange={(e) => setEditingItem({ ...editingItem, description: e.target.value })} rows={3} className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none" placeholder="Describe this entity field..." />
                             </div>
                             <div>
                               <label className="block text-sm font-medium text-neutral-700 mb-2">Key Type</label>
-                              <select
-                                value={editingItem?.keyType || 'primary'}
-                                onChange={(e) => setEditingItem({ ...editingItem, keyType: e.target.value })}
-                                className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                              >
+                              <select value={editingItem?.keyType || 'primary'} onChange={(e) => setEditingItem({ ...editingItem, keyType: e.target.value })} className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
                                 <option value="primary">Primary Key</option>
                                 <option value="unique">Unique Key</option>
                               </select>
                             </div>
                             <div>
                               <label className="block text-sm font-medium text-neutral-700 mb-2">Data Type</label>
-                              <select
-                                value={editingItem?.dataType || 'INTEGER'}
-                                onChange={(e) => setEditingItem({ ...editingItem, dataType: e.target.value })}
-                                className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                              >
+                              <select value={editingItem?.dataType || 'INTEGER'} onChange={(e) => setEditingItem({ ...editingItem, dataType: e.target.value })} className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
                                 <option value="INTEGER">INTEGER</option>
                                 <option value="STRING">STRING</option>
                                 <option value="UUID">UUID</option>
                                 <option value="BIGINT">BIGINT</option>
                               </select>
-                            </div>
-                            <div>
-                              <label className="block text-sm font-medium text-neutral-700 mb-2">Synonyms</label>
-                              <input
-                                type="text"
-                                value={editingItem?.synonyms || ''}
-                                onChange={(e) => setEditingItem({ ...editingItem, synonyms: e.target.value })}
-                                className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                placeholder="e.g., id, identifier, key"
-                              />
-                              <p className="text-xs text-neutral-500 mt-1">Comma-separated alternative names</p>
-                            </div>
-                            <div>
-                              <label className="block text-sm font-medium text-neutral-700 mb-2">Description</label>
-                              <textarea
-                                value={editingItem?.description || ''}
-                                onChange={(e) => setEditingItem({ ...editingItem, description: e.target.value })}
-                                rows={3}
-                                className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
-                                placeholder="Describe this entity field..."
-                              />
                             </div>
                           </div>
                         )}
@@ -2241,21 +2215,20 @@ export default function SemanticLayerDetail() {
                           <div className="space-y-4">
                             <div>
                               <label className="block text-sm font-medium text-neutral-700 mb-2">Column Name</label>
-                              <input
-                                type="text"
-                                value={editingItem?.columnName || ''}
-                                onChange={(e) => setEditingItem({ ...editingItem, columnName: e.target.value })}
-                                className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                placeholder="e.g., Order Placed Date"
-                              />
+                              <input type="text" value={editingItem?.columnName || ''} onChange={(e) => setEditingItem({ ...editingItem, columnName: e.target.value })} className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="e.g., Order Placed Date" />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium text-neutral-700 mb-2">Synonyms</label>
+                              <input type="text" value={editingItem?.synonyms || ''} onChange={(e) => setEditingItem({ ...editingItem, synonyms: e.target.value })} className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="e.g., order date, purchase date" />
+                              <p className="text-xs text-neutral-500 mt-1">Comma-separated alternative names</p>
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium text-neutral-700 mb-2">Description</label>
+                              <textarea value={editingItem?.description || ''} onChange={(e) => setEditingItem({ ...editingItem, description: e.target.value })} rows={3} className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none" placeholder="Describe this time dimension..." />
                             </div>
                             <div>
                               <label className="block text-sm font-medium text-neutral-700 mb-2">Time Granularity</label>
-                              <select
-                                value={editingItem?.timeGranularity || 'Day'}
-                                onChange={(e) => setEditingItem({ ...editingItem, timeGranularity: e.target.value })}
-                                className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                              >
+                              <select value={editingItem?.timeGranularity || 'Day'} onChange={(e) => setEditingItem({ ...editingItem, timeGranularity: e.target.value })} className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
                                 <option value="Second">Second</option>
                                 <option value="Minute">Minute</option>
                                 <option value="Hour">Hour</option>
@@ -2266,27 +2239,6 @@ export default function SemanticLayerDetail() {
                                 <option value="Year">Year</option>
                               </select>
                               <p className="text-xs text-neutral-500 mt-1">Select the level of time detail</p>
-                            </div>
-                            <div>
-                              <label className="block text-sm font-medium text-neutral-700 mb-2">Synonyms</label>
-                              <input
-                                type="text"
-                                value={editingItem?.synonyms || ''}
-                                onChange={(e) => setEditingItem({ ...editingItem, synonyms: e.target.value })}
-                                className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                placeholder="e.g., order date, purchase date"
-                              />
-                              <p className="text-xs text-neutral-500 mt-1">Comma-separated alternative names</p>
-                            </div>
-                            <div>
-                              <label className="block text-sm font-medium text-neutral-700 mb-2">Description</label>
-                              <textarea
-                                value={editingItem?.description || ''}
-                                onChange={(e) => setEditingItem({ ...editingItem, description: e.target.value })}
-                                rows={3}
-                                className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
-                                placeholder="Describe this time dimension..."
-                              />
                             </div>
                             <label className="flex items-center gap-3 cursor-pointer p-3 border border-neutral-200 rounded-lg hover:bg-neutral-50 transition-colors">
                               <input
@@ -2354,21 +2306,19 @@ export default function SemanticLayerDetail() {
                           <div className="space-y-4">
                             <div>
                               <label className="block text-sm font-medium text-neutral-700 mb-2">Column Name</label>
-                              <input
-                                type="text"
-                                value={editingItem?.columnName || ''}
-                                onChange={(e) => setEditingItem({ ...editingItem, columnName: e.target.value })}
-                                className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                placeholder="e.g., Customer Name"
-                              />
+                              <input type="text" value={editingItem?.columnName || ''} onChange={(e) => setEditingItem({ ...editingItem, columnName: e.target.value })} className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="e.g., Customer Name" />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium text-neutral-700 mb-2">Synonyms</label>
+                              <input type="text" value={editingItem?.synonyms || ''} onChange={(e) => setEditingItem({ ...editingItem, synonyms: e.target.value })} className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="e.g., name, customer, client" />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium text-neutral-700 mb-2">Description</label>
+                              <textarea value={editingItem?.description || ''} onChange={(e) => setEditingItem({ ...editingItem, description: e.target.value })} rows={3} className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none" placeholder="Describe this dimension..." />
                             </div>
                             <div>
                               <label className="block text-sm font-medium text-neutral-700 mb-2">Key Type</label>
-                              <select
-                                value={editingItem?.keyType || 'none'}
-                                onChange={(e) => setEditingItem({ ...editingItem, keyType: e.target.value, compositeKeyGroup: '' })}
-                                className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                              >
+                              <select value={editingItem?.keyType || 'none'} onChange={(e) => setEditingItem({ ...editingItem, keyType: e.target.value, compositeKeyGroup: '' })} className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
                                 <option value="none">None</option>
                                 <option value="primary">Primary Key</option>
                                 <option value="foreign">Foreign Key</option>
@@ -2378,49 +2328,19 @@ export default function SemanticLayerDetail() {
                             {editingItem?.keyType === 'composite' && (
                               <div>
                                 <label className="block text-sm font-medium text-neutral-700 mb-2">Composite Key Group</label>
-                                <input
-                                  type="text"
-                                  value={editingItem?.compositeKeyGroup || ''}
-                                  onChange={(e) => setEditingItem({ ...editingItem, compositeKeyGroup: e.target.value })}
-                                  className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                  placeholder="e.g., order_product_pk"
-                                />
+                                <input type="text" value={editingItem?.compositeKeyGroup || ''} onChange={(e) => setEditingItem({ ...editingItem, compositeKeyGroup: e.target.value })} className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="e.g., order_product_pk" />
                                 <p className="text-xs text-neutral-500 mt-1">Group name shared by all columns that together form this composite key</p>
                               </div>
                             )}
                             <div>
                               <label className="block text-sm font-medium text-neutral-700 mb-2">Data Type</label>
-                              <select
-                                value={editingItem?.dataType || 'STRING'}
-                                onChange={(e) => setEditingItem({ ...editingItem, dataType: e.target.value })}
-                                className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                              >
+                              <select value={editingItem?.dataType || 'STRING'} onChange={(e) => setEditingItem({ ...editingItem, dataType: e.target.value })} className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
                                 <option value="STRING">STRING</option>
                                 <option value="INTEGER">INTEGER</option>
                                 <option value="DECIMAL">DECIMAL</option>
                                 <option value="DATE">DATE</option>
                                 <option value="BOOLEAN">BOOLEAN</option>
                               </select>
-                            </div>
-                            <div>
-                              <label className="block text-sm font-medium text-neutral-700 mb-2">Synonyms</label>
-                              <input
-                                type="text"
-                                value={editingItem?.synonyms || ''}
-                                onChange={(e) => setEditingItem({ ...editingItem, synonyms: e.target.value })}
-                                className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                placeholder="e.g., name, customer, client"
-                              />
-                            </div>
-                            <div>
-                              <label className="block text-sm font-medium text-neutral-700 mb-2">Description</label>
-                              <textarea
-                                value={editingItem?.description || ''}
-                                onChange={(e) => setEditingItem({ ...editingItem, description: e.target.value })}
-                                rows={3}
-                                className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
-                                placeholder="Describe this dimension..."
-                              />
                             </div>
                             <div>
                               <label className="block text-sm font-medium text-neutral-700 mb-2">Null Behavior</label>
@@ -2462,68 +2382,36 @@ export default function SemanticLayerDetail() {
                           <div className="space-y-4">
                             <div>
                               <label className="block text-sm font-medium text-neutral-700 mb-2">Column Name</label>
-                              <input
-                                type="text"
-                                value={editingItem?.columnName || ''}
-                                onChange={(e) => setEditingItem({ ...editingItem, columnName: e.target.value })}
-                                className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                placeholder="e.g., Revenue"
-                              />
+                              <input type="text" value={editingItem?.columnName || ''} onChange={(e) => setEditingItem({ ...editingItem, columnName: e.target.value })} className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="e.g., Revenue" />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium text-neutral-700 mb-2">Synonyms</label>
+                              <input type="text" value={editingItem?.synonyms || ''} onChange={(e) => setEditingItem({ ...editingItem, synonyms: e.target.value })} className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="e.g., total, amount, value" />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium text-neutral-700 mb-2">Description</label>
+                              <textarea value={editingItem?.description || ''} onChange={(e) => setEditingItem({ ...editingItem, description: e.target.value })} rows={3} className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none" placeholder="Describe this measure..." />
                             </div>
                             <div>
                               <label className="block text-sm font-medium text-neutral-700 mb-2">Data Type</label>
-                              <select
-                                value={editingItem?.dataType || 'DECIMAL'}
-                                onChange={(e) => setEditingItem({ ...editingItem, dataType: e.target.value })}
-                                className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                              >
+                              <select value={editingItem?.dataType || 'DECIMAL'} onChange={(e) => setEditingItem({ ...editingItem, dataType: e.target.value })} className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
                                 <option value="DECIMAL">DECIMAL</option>
                                 <option value="INTEGER">INTEGER</option>
                                 <option value="FLOAT">FLOAT</option>
                               </select>
                             </div>
                             <div>
-                              <label className="block text-sm font-medium text-neutral-700 mb-2">Synonyms</label>
-                              <input
-                                type="text"
-                                value={editingItem?.synonyms || ''}
-                                onChange={(e) => setEditingItem({ ...editingItem, synonyms: e.target.value })}
-                                className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                placeholder="e.g., total, amount, value"
-                              />
-                            </div>
-                            <div>
                               <label className="block text-sm font-medium text-neutral-700 mb-2">Units</label>
-                              <input
-                                type="text"
-                                value={editingItem?.units || ''}
-                                onChange={(e) => setEditingItem({ ...editingItem, units: e.target.value })}
-                                className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                placeholder="e.g., USD, count, percentage"
-                              />
+                              <input type="text" value={editingItem?.units || ''} onChange={(e) => setEditingItem({ ...editingItem, units: e.target.value })} className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="e.g., USD, count, percentage" />
                             </div>
                             <div>
                               <label className="block text-sm font-medium text-neutral-700 mb-2">Sentiment</label>
-                              <select
-                                value={editingItem?.sentiment || 'neutral'}
-                                onChange={(e) => setEditingItem({ ...editingItem, sentiment: e.target.value })}
-                                className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                              >
+                              <select value={editingItem?.sentiment || 'neutral'} onChange={(e) => setEditingItem({ ...editingItem, sentiment: e.target.value })} className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
                                 <option value="positive">Positive — higher values are better (e.g., Revenue)</option>
                                 <option value="negative">Negative — lower values are better (e.g., Refunds)</option>
                                 <option value="neutral">Neutral — no directional preference (e.g., Quantity)</option>
                               </select>
                               <p className="text-xs text-neutral-500 mt-1">Helps the AI interpret whether increases are good or bad for this measure.</p>
-                            </div>
-                            <div>
-                              <label className="block text-sm font-medium text-neutral-700 mb-2">Description</label>
-                              <textarea
-                                value={editingItem?.description || ''}
-                                onChange={(e) => setEditingItem({ ...editingItem, description: e.target.value })}
-                                rows={3}
-                                className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
-                                placeholder="Describe this measure..."
-                              />
                             </div>
                             <div className="pt-2 border-t border-neutral-200">
                               <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-3">Data Profile <span className="font-normal normal-case text-neutral-400">— prevents scale/range errors</span></p>
@@ -2550,76 +2438,28 @@ export default function SemanticLayerDetail() {
                           <div className="space-y-4">
                             <div>
                               <label className="block text-sm font-medium text-neutral-700 mb-2">Formula Name</label>
-                              <input
-                                type="text"
-                                value={editingItem?.name || ''}
-                                onChange={(e) => setEditingItem({ ...editingItem, name: e.target.value })}
-                                className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                placeholder="e.g., Total Revenue"
-                              />
-                            </div>
-                            <div>
-                              <label className="block text-sm font-medium text-neutral-700 mb-2">Expression</label>
-                              <textarea
-                                value={editingItem?.expression || ''}
-                                onChange={(e) => setEditingItem({ ...editingItem, expression: e.target.value })}
-                                rows={4}
-                                className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none font-mono"
-                                placeholder="e.g., SUM(Order Amount)"
-                              />
+                              <input type="text" value={editingItem?.name || ''} onChange={(e) => setEditingItem({ ...editingItem, name: e.target.value })} className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="e.g., Total Revenue" />
                             </div>
                             <div>
                               <label className="block text-sm font-medium text-neutral-700 mb-2">Synonyms</label>
-                              <input
-                                type="text"
-                                value={editingItem?.synonyms || ''}
-                                onChange={(e) => setEditingItem({ ...editingItem, synonyms: e.target.value })}
-                                className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                placeholder="e.g., total revenue, sales amount, income"
-                              />
-                            </div>
-                            <div>
-                              <label className="block text-sm font-medium text-neutral-700 mb-2">Sentiment</label>
-                              <select
-                                value={editingItem?.sentiment || 'neutral'}
-                                onChange={(e) => setEditingItem({ ...editingItem, sentiment: e.target.value })}
-                                className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                              >
-                                <option value="positive">Positive</option>
-                                <option value="negative">Negative</option>
-                                <option value="neutral">Neutral</option>
-                              </select>
-                            </div>
-                            <div>
-                              <label className="block text-sm font-medium text-neutral-700 mb-2">Goal Target</label>
-                              <input
-                                type="text"
-                                value={editingItem?.goalTarget || ''}
-                                onChange={(e) => setEditingItem({ ...editingItem, goalTarget: e.target.value })}
-                                className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                placeholder="e.g., 1000000, 0.05"
-                              />
-                            </div>
-                            <div>
-                              <label className="block text-sm font-medium text-neutral-700 mb-2">Goal Direction</label>
-                              <select
-                                value={editingItem?.goalDirection || 'higher_is_better'}
-                                onChange={(e) => setEditingItem({ ...editingItem, goalDirection: e.target.value })}
-                                className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                              >
-                                <option value="higher_is_better">Higher is better</option>
-                                <option value="lower_is_better">Lower is better</option>
-                              </select>
+                              <input type="text" value={editingItem?.synonyms || ''} onChange={(e) => setEditingItem({ ...editingItem, synonyms: e.target.value })} className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="e.g., total revenue, sales amount, income" />
                             </div>
                             <div>
                               <label className="block text-sm font-medium text-neutral-700 mb-2">Description</label>
-                              <textarea
-                                value={editingItem?.description || ''}
-                                onChange={(e) => setEditingItem({ ...editingItem, description: e.target.value })}
-                                rows={3}
-                                className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
-                                placeholder="Describe this formula..."
-                              />
+                              <textarea value={editingItem?.description || ''} onChange={(e) => setEditingItem({ ...editingItem, description: e.target.value })} rows={3} className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none" placeholder="Describe this formula..." />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium text-neutral-700 mb-2">Expression</label>
+                              <textarea value={editingItem?.expression || ''} onChange={(e) => setEditingItem({ ...editingItem, expression: e.target.value })} rows={4} className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none font-mono" placeholder="e.g., SUM(Order Amount)" />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium text-neutral-700 mb-2">Sentiment</label>
+                              <select value={editingItem?.sentiment || 'neutral'} onChange={(e) => setEditingItem({ ...editingItem, sentiment: e.target.value })} className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                <option value="positive">Positive — higher values are better (e.g., Revenue)</option>
+                                <option value="negative">Negative — lower values are better (e.g., Refunds)</option>
+                                <option value="neutral">Neutral — no directional preference (e.g., Quantity)</option>
+                              </select>
+                              <p className="text-xs text-neutral-500 mt-1">Helps the AI interpret whether increases are good or bad for this formula.</p>
                             </div>
                           </div>
                         )}
