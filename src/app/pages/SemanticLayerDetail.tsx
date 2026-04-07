@@ -2454,27 +2454,6 @@ export default function SemanticLayerDetail() {
                               </label>
                               <p className="text-xs text-neutral-500 mt-1 ml-6">Column has a fixed set of values — AI will only use values that exist in the data, never guess</p>
                             </div>
-                            <div className="pt-2 border-t border-neutral-200">
-                              <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-3">Data Profile <span className="font-normal normal-case text-neutral-400">— helps AI avoid scale/range errors</span></p>
-                              <div className="grid grid-cols-2 gap-3">
-                                <div>
-                                  <label className="block text-xs font-medium text-neutral-600 mb-1">Min Value</label>
-                                  <input type="text" value={editingItem?.minValue || ''} onChange={(e) => setEditingItem({ ...editingItem, minValue: e.target.value })} className="w-full px-2 py-1.5 border border-neutral-300 rounded text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="e.g., 0" />
-                                </div>
-                                <div>
-                                  <label className="block text-xs font-medium text-neutral-600 mb-1">Max Value</label>
-                                  <input type="text" value={editingItem?.maxValue || ''} onChange={(e) => setEditingItem({ ...editingItem, maxValue: e.target.value })} className="w-full px-2 py-1.5 border border-neutral-300 rounded text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="e.g., 100" />
-                                </div>
-                                <div>
-                                  <label className="block text-xs font-medium text-neutral-600 mb-1">Null Rate %</label>
-                                  <input type="text" value={editingItem?.nullRate || ''} onChange={(e) => setEditingItem({ ...editingItem, nullRate: e.target.value })} className="w-full px-2 py-1.5 border border-neutral-300 rounded text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="e.g., 12%" />
-                                </div>
-                                <div>
-                                  <label className="block text-xs font-medium text-neutral-600 mb-1">Distinct Count</label>
-                                  <input type="text" value={editingItem?.distinctCount || ''} onChange={(e) => setEditingItem({ ...editingItem, distinctCount: e.target.value })} className="w-full px-2 py-1.5 border border-neutral-300 rounded text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="e.g., 4 or 50k" />
-                                </div>
-                              </div>
-                            </div>
                           </div>
                         )}
 
