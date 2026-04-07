@@ -2161,17 +2161,9 @@ export default function SemanticLayerDetail() {
                             sidePaneType?.charAt(0).toUpperCase() + sidePaneType?.slice(1)
                           }
                         </h3>
-                        <div className="flex items-center gap-2">
-                          <button
-                            onClick={() => setEditingItem((prev: any) => ({ ...prev, ...getAiAutoFill(sidePaneType) }))}
-                            className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-violet-700 bg-violet-50 border border-violet-200 rounded-lg hover:bg-violet-100 transition-colors"
-                          >
-                            <Wand2 className="w-3.5 h-3.5" /> Auto Generate
-                          </button>
-                          <button onClick={closeSidePane} className="text-neutral-500 hover:text-neutral-700">
-                            <X className="w-5 h-5" />
-                          </button>
-                        </div>
+                        <button onClick={closeSidePane} className="text-neutral-500 hover:text-neutral-700">
+                          <X className="w-5 h-5" />
+                        </button>
                       </div>
 
                       <div className="flex-1 overflow-y-auto p-6">
@@ -2661,7 +2653,6 @@ export default function SemanticLayerDetail() {
                             </div>
                           </div>
                         )}
-                        {renderAiCopilotBody(true)}
                       </div>
 
                       <div className="px-6 py-4 border-t border-neutral-300 flex gap-3">
@@ -2879,17 +2870,9 @@ export default function SemanticLayerDetail() {
                         <h3 className="text-lg font-medium text-neutral-900">
                           {editingIndex >= 0 ? 'Edit' : 'Add'} {sidePaneType === 'aggregateFormula' ? 'Aggregate Formula' : 'KPI'}
                         </h3>
-                        <div className="flex items-center gap-2">
-                          <button
-                            onClick={() => setEditingItem((prev: any) => ({ ...prev, ...getAiAutoFill(sidePaneType) }))}
-                            className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-violet-700 bg-violet-50 border border-violet-200 rounded-lg hover:bg-violet-100 transition-colors"
-                          >
-                            <Wand2 className="w-3.5 h-3.5" /> Auto Generate
-                          </button>
-                          <button onClick={closeSidePane} className="text-neutral-500 hover:text-neutral-700">
-                            <X className="w-5 h-5" />
-                          </button>
-                        </div>
+                        <button onClick={closeSidePane} className="text-neutral-500 hover:text-neutral-700">
+                          <X className="w-5 h-5" />
+                        </button>
                       </div>
 
                       <div className="flex-1 overflow-y-auto p-6">
@@ -3086,8 +3069,7 @@ export default function SemanticLayerDetail() {
                                 placeholder="Describe this KPI..."
                               />
                             </div>
-                            {renderAiCopilotBody(true)}
-                          </div>
+                              </div>
                         )}
                       </div>
 
@@ -3119,17 +3101,9 @@ export default function SemanticLayerDetail() {
                   <h3 className="text-lg font-medium text-neutral-900">
                     Add Relationship
                   </h3>
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => setEditingItem((prev: any) => ({ ...prev, ...getAiAutoFill(sidePaneType) }))}
-                      className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-violet-700 bg-violet-50 border border-violet-200 rounded-lg hover:bg-violet-100 transition-colors"
-                    >
-                      <Wand2 className="w-3.5 h-3.5" /> Auto Generate
-                    </button>
-                    <button onClick={closeSidePane} className="text-neutral-500 hover:text-neutral-700">
-                      <X className="w-5 h-5" />
-                    </button>
-                  </div>
+                  <button onClick={closeSidePane} className="text-neutral-500 hover:text-neutral-700">
+                    <X className="w-5 h-5" />
+                  </button>
                 </div>
 
                 <div className="flex-1 overflow-y-auto p-6">
