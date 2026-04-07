@@ -2454,18 +2454,6 @@ export default function SemanticLayerDetail() {
                               </label>
                               <p className="text-xs text-neutral-500 mt-1 ml-6">Column has a fixed set of values — AI will only use values that exist in the data, never guess</p>
                             </div>
-                            <div>
-                              <label className="flex items-center gap-2 cursor-pointer">
-                                <input
-                                  type="checkbox"
-                                  checked={editingItem?.isHidden || false}
-                                  onChange={(e) => setEditingItem({ ...editingItem, isHidden: e.target.checked })}
-                                  className="w-4 h-4 text-neutral-600 border-neutral-300 rounded focus:ring-2 focus:ring-blue-500"
-                                />
-                                <span className="text-sm font-medium text-neutral-700">Hide from AI</span>
-                              </label>
-                              <p className="text-xs text-neutral-500 mt-1 ml-6">Exclude from LLM context. Use for raw/internal columns — direct users to the named measure instead. Reduces schema noise (RSL-SQL, 2024: 83% column reduction improved accuracy).</p>
-                            </div>
                             <div className="pt-2 border-t border-neutral-200">
                               <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-3">Data Profile <span className="font-normal normal-case text-neutral-400">— helps AI avoid scale/range errors</span></p>
                               <div className="grid grid-cols-2 gap-3">
@@ -2557,18 +2545,6 @@ export default function SemanticLayerDetail() {
                                 className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
                                 placeholder="Describe this measure..."
                               />
-                            </div>
-                            <div>
-                              <label className="flex items-center gap-2 cursor-pointer">
-                                <input
-                                  type="checkbox"
-                                  checked={editingItem?.isHidden || false}
-                                  onChange={(e) => setEditingItem({ ...editingItem, isHidden: e.target.checked })}
-                                  className="w-4 h-4 text-neutral-600 border-neutral-300 rounded focus:ring-2 focus:ring-blue-500"
-                                />
-                                <span className="text-sm font-medium text-neutral-700">Hide from AI</span>
-                              </label>
-                              <p className="text-xs text-neutral-500 mt-1 ml-6">Exclude this raw column — direct the AI to use the named measure instead.</p>
                             </div>
                             <div className="pt-2 border-t border-neutral-200">
                               <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-3">Data Profile <span className="font-normal normal-case text-neutral-400">— prevents scale/range errors</span></p>
