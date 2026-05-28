@@ -1,0 +1,26 @@
+employee_id,first_name,last_name,email,company_id,department_id,job_title,employment_type,salary_usd,hire_date,termination_date,is_active,manager_id,country,city
+E001,James,Carter,james.carter@acmecorp.com,C001,D001,Software Engineer,Full-Time,95000,2015-04-10,,true,,USA,New York
+E002,Sarah,Mitchell,sarah.mitchell@acmecorp.com,C001,D001,Senior Engineer,Full-Time,130000,2012-08-22,,true,E001,USA,New York
+E003,David,Wong,david.wong@acmecorp.com,C001,D002,Marketing Manager,Full-Time,105000,2014-01-15,,true,,USA,New York
+E004,Priya,Sharma,priya.sharma@acmecorp.com,C001,D003,HR Business Partner,Full-Time,88000,2016-09-01,,true,,USA,New York
+E005,Lucas,Fernandez,lucas.fernandez@technova.com,C002,D004,Principal Engineer,Full-Time,185000,2013-03-20,,true,,USA,San Francisco
+E006,Emily,Chen,emily.chen@technova.com,C002,D004,Software Engineer II,Full-Time,145000,2018-07-09,,true,E005,USA,San Francisco
+E007,Michael,Okafor,michael.okafor@technova.com,C002,D005,Product Manager,Full-Time,160000,2017-05-14,,true,,USA,San Francisco
+E008,Anita,Patel,anita.patel@technova.com,C002,D006,Account Executive,Full-Time,120000,2019-11-01,,true,,USA,San Francisco
+E009,Tom,Richardson,tom.richardson@technova.com,C002,D007,Financial Analyst,Full-Time,110000,2020-02-17,,true,,USA,San Francisco
+E010,Nina,Koch,nina.koch@technova.com,C002,D004,Data Engineer,Contract,130000,2021-06-01,,true,E005,USA,San Francisco
+E011,Oliver,Smith,oliver.smith@bluesky.com,C003,D008,Operations Lead,Full-Time,78000,2005-03-12,,true,,UK,London
+E012,Charlotte,Davies,charlotte.davies@bluesky.com,C003,D009,Marketing Coordinator,Part-Time,42000,2018-10-20,,true,E003,UK,London
+E013,Ethan,Brown,ethan.brown@bluesky.com,C003,D008,Logistics Analyst,Full-Time,65000,2015-08-03,,true,E011,UK,London
+E014,Mia,Johnson,mia.johnson@greenleaf.com,C004,D010,Backend Developer,Full-Time,92000,2019-04-22,,true,,Canada,Toronto
+E015,Liam,Tremblay,liam.tremblay@greenleaf.com,C004,D011,Sales Representative,Full-Time,72000,2020-01-13,,true,,Canada,Toronto
+E016,Sophia,Lee,sophia.lee@ironbridge.com,C005,D012,Compliance Officer,Full-Time,140000,2010-07-19,,true,,USA,Chicago
+E017,Benjamin,Harris,benjamin.harris@ironbridge.com,C005,D013,Staff Engineer,Full-Time,175000,2008-03-05,,true,,USA,Chicago
+E018,Isabella,Martin,isabella.martin@ironbridge.com,C005,D013,DevOps Engineer,Full-Time,155000,2014-09-30,,true,E017,USA,Chicago
+E019,Felix,Bauer,felix.bauer@solaris.com,C006,D014,Operations Manager,Full-Time,95000,2016-05-18,,true,,Germany,Berlin
+E020,Laura,Schmidt,laura.schmidt@solaris.com,C006,D015,Research Scientist,Full-Time,118000,2017-11-07,,true,,Germany,Berlin
+E021,Henry,Wilson,henry.wilson@acmecorp.com,C001,D001,Junior Developer,Full-Time,72000,2022-03-01,2024-06-30,false,E002,USA,New York
+E022,Grace,Taylor,grace.taylor@technova.com,C002,D005,Associate PM,Full-Time,115000,2021-08-16,,true,E007,USA,San Francisco
+E023,Raj,Nair,raj.nair@technova.com,C002,D006,Sales Engineer,Full-Time,138000,2020-09-22,,true,,USA,San Francisco
+E024,Chloe,Anderson,chloe.anderson@ironbridge.com,C005,D012,Risk Analyst,Full-Time,125000,2019-02-28,,true,E016,USA,Chicago
+E025,Daniel,White,daniel.white@solaris.com,C006,D015,Senior Researcher,Full-Time,132000,2018-04-14,,true,E020,Germany,Berlin

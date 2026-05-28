@@ -1,0 +1,171 @@
+name: "retail_sales_model"
+description: "Retail sales semantic model — Zoho-native format"
+custom_instructions: "Use this model to analyse retail sales performance, customer behaviour, and revenue trends. Prefer time-based breakdowns when the question is ambiguous. Default aggregation period is the current month."
+
+tables:
+  - name: "Sales" #same_as_source_or_alias_of_zoho_analytics_table_name
+    source: "sales_data_source" #zoho_analytics_table_name
+    description: "Sales transactions"
+    ai_context:
+      synonyms:
+        - "Sales table"
+        - "SalesTable"
+    primary_keys:
+      - ["order_id"]
+    unique_keys:
+      - ["order_id", "customer_id"] # composite unique key
+
+    columns:
+      - name: "Order ID"
+        label: "DIMENSION"
+        expression: "order_id" # column name or expression — if different from name
+        description: "Unique identifier for each sales order"
+        data_type: "PLAIN" # non-editable from that of the source column. Enums : PLAIN, MULTI_LINE, EMAIL, URL, AUTO_NUMBER, NUMBER, POSITIVE_NUMBER, DECIMAL_NUMBER, CURRENCY, PERCENTAGE, DATE, DURATION, DECISION_BOX, CONTINENT, COUNTRY, STATE/PROVINCE, COUNTY/DISTRICT, CITY, ZIP_CODE, LATITUDE, LONGITUDE, AIRPORT
+        mandatory: true # optional
+        column_priority: "HIGH"
+        ai_context: #optional
+          synonyms:
+            - "sale id"
+            - "transaction id"
+          sample_values:
+            - "ORD001"
+            - "ORD002"
+            - "ORD003"
+
+      - name: "Customer ID"
+        label: "DIMENSION"
+        expression: "customer_id"
+        data_type: "PLAIN"
+        mandatory: true
+
+      - name: "Status"
+        label: "DIMENSION"
+        expression: "status"
+        data_type: "PLAIN"
+
+      - name : "IsActive"
+        label: "DIMENSION"
+        expression: "CASE WHEN status = 'ACTIVE' THEN 'Yes' ELSE 'No' END" #validated by swisql parser
+        description: "Derived column indicating if the order is active"
+        data_type: "PLAIN"  
+
+      - name: "quantity"
+        label: "FACT"
+        expression: "quantity"
+        description: "Number of items sold"
+        data_type: "NUMBER"
+        mandatory: true
+        default_function: "SUM"
+        ai_context:
+          sample_values:
+            - 10
+            - 20
+            - 30
+
+      - name: "unit_price"
+        label: "FACT"
+        expression: "unit_price"
+        description: "Price of a single unit of the product"
+        data_type: "DECIMAL_NUMBER"
+        mandatory: true
+
+      - name: "order_date"
+        label: "TIME_DIMENSION"
+        expression: "order_date"
+        description: "Date on which the order was placed"
+        data_type: "DATE"
+        date_format: "yyyy-MM-dd" #non-editable from that of the source column
+        mandatory: true
+
+      # Single-table metrics — expression references columns within this table only
+      - name: "total_revenue"
+        label: "METRIC"
+        description: "Total revenue from this table"
+        data_type: "DECIMAL_NUMBER"
+        expr: "SUM(quantity * unit_price)" #to be validated by swisql parser
+        ai_context:
+          sample_values:
+            - 1000.00
+            - 2500.50
+            - 500.75
+
+      - name: "order_count"
+        label: "METRIC"
+        description: "Total number of orders"
+        data_type: "NUMBER"
+        expr: "COUNT(order_id)"
+
+    filters:
+      - name: "active_orders"
+        description: "Only active orders within the Sales table"
+        expr: "status = 'ACTIVE'"
+        ai_context:
+          synonyms:
+            - "current orders"
+            - "open orders"
+
+  - name: "Customers"
+    source: "customer_data_source"
+    description: "Customer master data"
+    ai_context:
+      synonyms:
+        - "Customer table"
+
+    columns:
+      - name: "customer_id"
+        label: "DIMENSION"
+        expression: "customer_id"
+        data_type: "PLAIN"
+        mandatory: true
+
+      - name: "customer_name"
+        label: "DIMENSION"
+        expression: "customer_name"
+        data_type: "PLAIN"
+        mandatory: true
+        ai_context:
+          synonyms:
+            - "client name"
+            - "buyer"
+          sample_values:
+            - "Alice"
+            - "Bob"
+            - "Charlie"
+
+      - name: "signup_date"
+        label: "TIME_DIMENSION"
+        expression: "signup_date"
+        data_type: "DATE"
+        date_format: "yyyy-MM-dd"
+        mandatory: true
+
+relationships:
+  - name: "customers_to_sales"
+    left_table: "Customers"
+    right_table: "Sales"
+    type: "one_to_many"
+    description: "Each customer can have multiple sales"
+    relationship_columns:
+      - left_columns: ["customer_id"]
+        right_columns: ["customer_id"] # composite keys supported — add more entries for composite
+
+metrics: # model-level — multi-table aggregate formulas only
+  # Add here only when expression spans columns from more than one table.
+  # Single-table metrics are defined as label: METRIC inside the table above.
+  - name: "customer_lifetime_value"
+    description: "Estimated total revenue from a customer over their lifetime"
+    data_type: "DECIMAL_NUMBER"
+    expr: "SUM(Sales.quantity * Sales.unit_price) OVER (PARTITION BY Customers.customer_id)" #to be validated by swisql parser
+    ai_context:
+      sample_values:
+        - 5000.00
+        - 12000.50
+        - 750.75
+
+verified_queries:
+  - name: "top_customers_by_revenue"
+    question: "Show top customers by total revenue"
+    sql: "SELECT customer_id, SUM(quantity * unit_price) AS total_revenue FROM Sales GROUP BY customer_id ORDER BY total_revenue DESC" #validate SQL syntax and column references via swissql parser using the tables and columns defined in the model
+    use_as_onboarding_question: true
+    verified_by: "qa_user_01"
+    verified_at: 1770980242

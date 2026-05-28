@@ -1,0 +1,9 @@
+company_id,company_name,industry,country,city,founded_year,revenue_usd,is_active
+C001,Acme Corp,Manufacturing,USA,New York,1985,12500000,true
+C002,TechNova Inc,Technology,USA,San Francisco,2010,45000000,true
+C003,BlueSky Retail,Retail,UK,London,1998,8700000,true
+C004,GreenLeaf Foods,Food & Beverage,Canada,Toronto,2003,5200000,true
+C005,IronBridge Finance,Financial Services,USA,Chicago,1972,98000000,true
+C006,Solaris Energy,Energy,Germany,Berlin,2015,21000000,true
+C007,PeakHealth Systems,Healthcare,USA,Boston,2008,33000000,false
+C008,Orion Logistics,Logistics,Australia,Sydney,1995,14600000,true

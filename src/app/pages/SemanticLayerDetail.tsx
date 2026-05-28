@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router';
-import { ArrowLeft, Save, Plus, Trash2, Search, Edit2, TrendingUp, TrendingDown, Minus, X, Upload, File, Sparkles, Wand2, Check, Zap, ChevronRight } from 'lucide-react';
+import { ArrowLeft, Save, Plus, Trash2, Search, Edit2, TrendingUp, TrendingDown, Minus, X, Upload, File, Sparkles, Wand2, Check, Zap, ChevronRight, Send } from 'lucide-react';
 import { TopBar } from '../components/TopBar';
 import { Sidebar } from '../components/Sidebar';
 import { useSemanticLayer } from '../context/SemanticLayerContext';
@@ -269,6 +269,98 @@ export default function SemanticLayerDetail() {
       setMeasures(layer.measures || []);
     }
   }, [layer]);
+
+  // ─── Right Panel ───────────────────────────────────────────────────────────
+  const [rightPanelMode, setRightPanelMode] = useState<'yaml' | 'chat'>('yaml');
+  const [yamlContent, setYamlContent] = useState('');
+  const [yamlError, setYamlError] = useState<string | null>(null);
+  const [yamlUserEditing, setYamlUserEditing] = useState(false);
+  const [chatMessages, setChatMessages] = useState<Array<{role: 'user' | 'assistant'; content: string}>>([
+    { role: 'assistant', content: 'Hi! Ask me anything about this semantic view — I can help you test queries and explore the data model.' }
+  ]);
+  const [chatInput, setChatInput] = useState('');
+
+  // ─── YAML Serialization ────────────────────────────────────────────────────
+  useEffect(() => {
+    if (yamlUserEditing) return;
+    const config = {
+      generalInstruction,
+      dialect: dialectConfig.dialect,
+      mandatoryFilters: dialectConfig.mandatoryFilters,
+      viewDomain,
+      primaryAudience,
+      businessDescription,
+      entities,
+      dimensions,
+      measures,
+      timeDimensions,
+      aggregateFormulas,
+      kpis,
+      relationships,
+      glossaryTerms,
+      sampleQuestions,
+    };
+    import('yaml').then(({ stringify }) => setYamlContent(stringify(config)));
+  }, [entities, dimensions, measures, timeDimensions, aggregateFormulas, kpis,
+      relationships, glossaryTerms, sampleQuestions, generalInstruction,
+      dialectConfig, viewDomain, primaryAudience, businessDescription, yamlUserEditing]);
+
+  const handleYamlChange = (value: string) => {
+    setYamlContent(value);
+    setYamlUserEditing(true);
+    import('yaml').then(({ parse }) => {
+      try {
+        const parsed = parse(value) as any;
+        if (!parsed || typeof parsed !== 'object') return;
+        if (parsed.entities) setEntities(parsed.entities);
+        if (parsed.dimensions) setDimensions(parsed.dimensions);
+        if (parsed.measures) setMeasures(parsed.measures);
+        if (parsed.timeDimensions) setTimeDimensions(parsed.timeDimensions);
+        if (parsed.aggregateFormulas) setAggregateFormulas(parsed.aggregateFormulas);
+        if (parsed.kpis) setKpis(parsed.kpis);
+        if (parsed.relationships) setRelationships(parsed.relationships);
+        if (parsed.glossaryTerms) setGlossaryTerms(parsed.glossaryTerms);
+        if (parsed.sampleQuestions) setSampleQuestions(parsed.sampleQuestions);
+        if (parsed.generalInstruction !== undefined) setGeneralInstruction(parsed.generalInstruction);
+        if (parsed.viewDomain !== undefined) setViewDomain(parsed.viewDomain);
+        if (parsed.primaryAudience !== undefined) setPrimaryAudience(parsed.primaryAudience);
+        if (parsed.businessDescription !== undefined) setBusinessDescription(parsed.businessDescription);
+        if (parsed.dialect || parsed.mandatoryFilters !== undefined) {
+          setDialectConfig(prev => ({ ...prev, ...(parsed.dialect ? { dialect: parsed.dialect } : {}), ...(parsed.mandatoryFilters !== undefined ? { mandatoryFilters: parsed.mandatoryFilters } : {}) }));
+        }
+        setYamlError(null);
+      } catch (e: any) {
+        setYamlError(e.message);
+      }
+    });
+  };
+
+  const handleYamlBlur = () => setYamlUserEditing(false);
+
+  // ─── Mock Chat ─────────────────────────────────────────────────────────────
+  const mockChatResponses = (question: string): string => {
+    const q = question.toLowerCase();
+    const entityList = entities.map((e: any) => e.columnName).join(', ');
+    const measureList = measures.map((m: any) => m.name || m.columnName).join(', ');
+    if (q.includes('count') || q.includes('how many')) {
+      return `Based on the semantic layer, I'd translate this to a COUNT query on the relevant entity. Available entities: ${entityList || 'none defined yet'}.`;
+    }
+    if (q.includes('total') || q.includes('sum') || q.includes('revenue')) {
+      return `This looks like an aggregation query. Measures available: ${measureList || 'none defined yet'}. I'd use SUM() on the relevant measure column.`;
+    }
+    if (q.includes('dimension') || q.includes('group by') || q.includes('by ')) {
+      return `For grouping, I'd use the dimensions defined in the semantic layer. Tip: check the General tab for all available dimensions.`;
+    }
+    return `Understood! Based on the semantic layer configuration with ${entities.length} entit${entities.length === 1 ? 'y' : 'ies'}, ${measures.length} measure${measures.length === 1 ? '' : 's'}, and ${dimensions.length} dimension${dimensions.length === 1 ? '' : 's'}, I'd construct the appropriate query. Try asking about a specific metric or dimension.`;
+  };
+
+  const handleChatSend = () => {
+    if (!chatInput.trim()) return;
+    const userMsg = { role: 'user' as const, content: chatInput.trim() };
+    const assistantMsg = { role: 'assistant' as const, content: mockChatResponses(chatInput.trim()) };
+    setChatMessages(prev => [...prev, userMsg, assistantMsg]);
+    setChatInput('');
+  };
 
   if (!layer) {
     return (
@@ -955,7 +1047,7 @@ export default function SemanticLayerDetail() {
       <div className="flex flex-1 overflow-hidden">
         <Sidebar activeItem="Settings" />
 
-        <div className="flex-1 flex flex-col">
+        <div className="flex-1 flex flex-col min-w-0">
           {/* Header */}
           <div className="bg-neutral-200 border-b border-neutral-300 px-6 py-4">
             <div className="flex items-center gap-4 mb-2">
@@ -3373,6 +3465,95 @@ export default function SemanticLayerDetail() {
           </div>
         )}
       </div>
+
+        {/* Right Panel: YAML Editor / Chat */}
+        <div className="w-[420px] flex-shrink-0 border-l border-neutral-200 flex flex-col bg-white">
+          {/* Panel Header with Toggle */}
+          <div className="flex items-center justify-between px-4 py-3 border-b border-neutral-200 bg-neutral-50">
+            <span className="text-sm font-semibold text-neutral-700">
+              {rightPanelMode === 'yaml' ? 'YAML Editor' : 'Test Chat'}
+            </span>
+            {/* Toggle Switch */}
+            <div className="flex items-center gap-1 bg-neutral-200 rounded-full p-0.5">
+              <button
+                onClick={() => setRightPanelMode('yaml')}
+                className={`px-3 py-1 text-xs font-medium rounded-full transition-all ${
+                  rightPanelMode === 'yaml'
+                    ? 'bg-white text-neutral-800 shadow-sm'
+                    : 'text-neutral-500 hover:text-neutral-700'
+                }`}
+              >
+                YAML
+              </button>
+              <button
+                onClick={() => setRightPanelMode('chat')}
+                className={`px-3 py-1 text-xs font-medium rounded-full transition-all ${
+                  rightPanelMode === 'chat'
+                    ? 'bg-white text-neutral-800 shadow-sm'
+                    : 'text-neutral-500 hover:text-neutral-700'
+                }`}
+              >
+                Chat
+              </button>
+            </div>
+          </div>
+
+          {/* YAML Mode */}
+          {rightPanelMode === 'yaml' && (
+            <div className="flex-1 flex flex-col min-h-0">
+              {yamlError && (
+                <div className="px-3 py-2 bg-red-50 border-b border-red-200 text-xs text-red-600 font-mono">
+                  {yamlError}
+                </div>
+              )}
+              <textarea
+                className="flex-1 w-full p-4 font-mono text-xs text-neutral-800 bg-neutral-50 resize-none focus:outline-none focus:bg-white border-0"
+                value={yamlContent}
+                onChange={e => handleYamlChange(e.target.value)}
+                onBlur={handleYamlBlur}
+                spellCheck={false}
+                placeholder="# YAML will appear here once you add config..."
+              />
+            </div>
+          )}
+
+          {/* Chat Mode */}
+          {rightPanelMode === 'chat' && (
+            <div className="flex-1 flex flex-col min-h-0">
+              <div className="flex-1 overflow-y-auto p-4 space-y-3">
+                {chatMessages.map((msg, i) => (
+                  <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                    <div className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm leading-relaxed ${
+                      msg.role === 'user'
+                        ? 'bg-violet-600 text-white rounded-br-sm'
+                        : 'bg-neutral-100 text-neutral-800 rounded-bl-sm'
+                    }`}>
+                      {msg.content}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="px-3 pb-3 pt-2 border-t border-neutral-200">
+                <div className="flex items-center gap-2 bg-neutral-100 rounded-xl px-3 py-2">
+                  <input
+                    className="flex-1 bg-transparent text-sm text-neutral-800 placeholder-neutral-400 focus:outline-none"
+                    placeholder="Ask about the semantic view..."
+                    value={chatInput}
+                    onChange={e => setChatInput(e.target.value)}
+                    onKeyDown={e => e.key === 'Enter' && handleChatSend()}
+                  />
+                  <button
+                    onClick={handleChatSend}
+                    disabled={!chatInput.trim()}
+                    className="text-violet-600 hover:text-violet-700 disabled:text-neutral-300 transition-colors"
+                  >
+                    <Send size={16} />
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
     </div>
   </div>
 </>
