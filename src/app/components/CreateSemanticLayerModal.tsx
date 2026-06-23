@@ -23,6 +23,14 @@ interface CreateSemanticLayerModalProps {
     columns: Record<string, Record<string, string[]>>;
     semanticTags?: string[];
   }) => void;
+  editMode?: boolean;
+  initialValues?: {
+    name: string;
+    description: string;
+    dataSources: string[];
+    columns: Record<string, Record<string, string[]>>;
+    semanticTags?: string[];
+  };
 }
 
 function ColumnTypeIcon({ type }: { type: ColumnType }) {
@@ -35,7 +43,7 @@ function ColumnTypeIcon({ type }: { type: ColumnType }) {
   }
 }
 
-export function CreateSemanticLayerModal({ isOpen, onClose, onSubmit }: CreateSemanticLayerModalProps) {
+export function CreateSemanticLayerModal({ isOpen, onClose, onSubmit, editMode = false, initialValues }: CreateSemanticLayerModalProps) {
   const [step, setStep] = useState(1);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -54,6 +62,19 @@ export function CreateSemanticLayerModal({ isOpen, onClose, onSubmit }: CreateSe
   const [dataTypeFilter, setDataTypeFilter] = useState<ColumnType | null>(null);
   const [dataTypeExpanded, setDataTypeExpanded] = useState(false);
   const filterRef = useRef<HTMLDivElement>(null);
+
+  // Populate form when opening in edit mode
+  useEffect(() => {
+    if (isOpen && initialValues) {
+      setStep(1);
+      setName(initialValues.name || '');
+      setDescription(initialValues.description || '');
+      setSelectedDataSources(initialValues.dataSources || []);
+      setSelectedColumns(initialValues.columns || {});
+      setSemanticTags(initialValues.semanticTags || []);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, initialValues]);
 
   // Close filter dropdown on outside click
   useEffect(() => {
@@ -345,7 +366,7 @@ export function CreateSemanticLayerModal({ isOpen, onClose, onSubmit }: CreateSe
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-neutral-200">
           <div>
-            <h2 className="text-lg font-medium text-neutral-900">Create Semantic View</h2>
+            <h2 className="text-lg font-medium text-neutral-900">{editMode ? 'Edit Semantic View' : 'Create Semantic View'}</h2>
             <p className="text-xs text-neutral-500 mt-1">Step {step} of 2</p>
           </div>
           <button onClick={handleClose} className="text-neutral-400 hover:text-neutral-600 transition-colors">
@@ -721,7 +742,7 @@ export function CreateSemanticLayerModal({ isOpen, onClose, onSubmit }: CreateSe
                   type="submit"
                   className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded hover:bg-blue-700 transition-colors"
                 >
-                  Create Semantic View
+                  {editMode ? 'Save Changes' : 'Create Semantic View'}
                 </button>
               </div>
             </div>

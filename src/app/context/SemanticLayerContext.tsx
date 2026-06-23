@@ -7,6 +7,7 @@ export interface SemanticLayer {
   dataSources: string[];
   columns: Record<string, Record<string, string[]>>;
   isActive: boolean;
+  semanticTags?: string[];
   dimensions?: Array<{ id: string; name: string; type: string; source: string; table: string }>;
   measures?: Array<{ id: string; name: string; aggregation: string; source: string; table: string }>;
   generalInstruction?: string;

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router';
-import { ArrowLeft, Save, Plus, Trash2, Search, Edit2, TrendingUp, TrendingDown, Minus, X, Upload, File, Sparkles, Wand2, Check, Zap, ChevronRight, Send } from 'lucide-react';
+import { ArrowLeft, Save, Plus, Trash2, Search, Edit2, TrendingUp, TrendingDown, Minus, X, Upload, File, Sparkles, Wand2, Check, Zap, ChevronRight, Send, Hash, Type, Calendar, ToggleLeft, Clock, ChevronDown } from 'lucide-react';
 import { TopBar } from '../components/TopBar';
 import { Sidebar } from '../components/Sidebar';
 import { useSemanticLayer } from '../context/SemanticLayerContext';
@@ -35,7 +35,7 @@ export default function SemanticLayerDetail() {
     { id: 'rep_invoice_aging', name: 'Invoice Aging Report' },
     { id: 'rep_payment_collection', name: 'Payment Collection Rate' },
   ];
-  const [dialectConfig, setDialectConfig] = useState({ dialect: 'standard', mandatoryFilters: '' });
+  const [dialectConfig, setDialectConfig] = useState({ dialect: 'standard' });
   const [viewDomain, setViewDomain] = useState('');
   const [primaryAudience, setPrimaryAudience] = useState('');
   const [businessDescription, setBusinessDescription] = useState('');
@@ -86,6 +86,8 @@ export default function SemanticLayerDetail() {
   const [editingItem, setEditingItem] = useState<any>(null);
   const [editingIndex, setEditingIndex] = useState<number>(-1);
   const [exprValidation, setExprValidation] = useState<{ valid: boolean; message: string } | null>(null);
+  const [questionSqlValidation, setQuestionSqlValidation] = useState<{ valid: boolean; message: string } | null>(null);
+  const [glossarySqlValidation, setGlossarySqlValidation] = useState<{ valid: boolean; message: string } | null>(null);
 
   // Question side pane state
   const [questionSidePaneOpen, setQuestionSidePaneOpen] = useState(false);
@@ -150,11 +152,28 @@ export default function SemanticLayerDetail() {
   // Tables and Columns state
   const [selectedTable, setSelectedTable] = useState('Orders');
   const [tableSearchQuery, setTableSearchQuery] = useState('');
+  const [editingTableName, setEditingTableName] = useState(false);
+  const [tableNameDraft, setTableNameDraft] = useState('');
   const [tables, setTables] = useState([
     {
       id: 'orders',
       name: 'Orders',
       physicalTable: 'public.tbl_orders_v3',
+      dataSource: 'Sales DB',
+      columns: [
+        { name: 'order_id', type: 'INTEGER' },
+        { name: 'customer_id', type: 'INTEGER' },
+        { name: 'order_date', type: 'DATE' },
+        { name: 'order_status', type: 'STRING' },
+        { name: 'total_amount', type: 'DECIMAL' },
+        { name: 'shipping_address', type: 'STRING' },
+        { name: 'payment_method', type: 'STRING' },
+        { name: 'discount_amount', type: 'DECIMAL' },
+        { name: 'created_at', type: 'DATETIME' },
+        { name: 'updated_at', type: 'DATETIME' },
+      ],
+      primaryKey: 'order_id',
+      uniqueKey: '',
       grain: 'One row per placed order',
       description: '',
       dimensions: [
@@ -219,6 +238,21 @@ export default function SemanticLayerDetail() {
       id: 'customers',
       name: 'Customers',
       physicalTable: 'public.tbl_customers',
+      dataSource: 'CRM DB',
+      columns: [
+        { name: 'customer_id', type: 'INTEGER' },
+        { name: 'first_name', type: 'STRING' },
+        { name: 'last_name', type: 'STRING' },
+        { name: 'email', type: 'STRING' },
+        { name: 'phone', type: 'STRING' },
+        { name: 'signup_date', type: 'DATE' },
+        { name: 'country', type: 'STRING' },
+        { name: 'city', type: 'STRING' },
+        { name: 'segment', type: 'STRING' },
+        { name: 'lifetime_value', type: 'DECIMAL' },
+      ],
+      primaryKey: 'customer_id',
+      uniqueKey: 'email',
       grain: 'One row per registered customer',
       description: '',
       dimensions: [],
@@ -230,6 +264,21 @@ export default function SemanticLayerDetail() {
       id: 'products',
       name: 'Products',
       physicalTable: 'public.tbl_products',
+      dataSource: 'Inventory DB',
+      columns: [
+        { name: 'product_id', type: 'INTEGER' },
+        { name: 'product_name', type: 'STRING' },
+        { name: 'category', type: 'STRING' },
+        { name: 'subcategory', type: 'STRING' },
+        { name: 'price', type: 'DECIMAL' },
+        { name: 'cost', type: 'DECIMAL' },
+        { name: 'sku', type: 'STRING' },
+        { name: 'stock_quantity', type: 'INTEGER' },
+        { name: 'brand', type: 'STRING' },
+        { name: 'is_active', type: 'BOOLEAN' },
+      ],
+      primaryKey: 'product_id',
+      uniqueKey: 'sku',
       grain: 'One row per product SKU',
       description: '',
       dimensions: [],
@@ -241,6 +290,21 @@ export default function SemanticLayerDetail() {
       id: 'cities',
       name: 'Cities',
       physicalTable: 'public.tbl_cities',
+      dataSource: 'Reference DB',
+      columns: [
+        { name: 'city_id', type: 'INTEGER' },
+        { name: 'city_name', type: 'STRING' },
+        { name: 'state', type: 'STRING' },
+        { name: 'country', type: 'STRING' },
+        { name: 'region', type: 'STRING' },
+        { name: 'population', type: 'INTEGER' },
+        { name: 'timezone', type: 'STRING' },
+        { name: 'latitude', type: 'DECIMAL' },
+        { name: 'longitude', type: 'DECIMAL' },
+        { name: 'is_metro', type: 'BOOLEAN' },
+      ],
+      primaryKey: 'city_id',
+      uniqueKey: '',
       grain: 'One row per city',
       description: '',
       dimensions: [],
@@ -272,6 +336,7 @@ export default function SemanticLayerDetail() {
 
   // ─── Right Panel ───────────────────────────────────────────────────────────
   const [rightPanelMode, setRightPanelMode] = useState<'yaml' | 'chat'>('yaml');
+  const [rightPanelCollapsed, setRightPanelCollapsed] = useState(false);
   const [yamlContent, setYamlContent] = useState('');
   const [yamlError, setYamlError] = useState<string | null>(null);
   const [yamlUserEditing, setYamlUserEditing] = useState(false);
@@ -279,6 +344,11 @@ export default function SemanticLayerDetail() {
     { role: 'assistant', content: 'Hi! Ask me anything about this semantic view — I can help you test queries and explore the data model.' }
   ]);
   const [chatInput, setChatInput] = useState('');
+  const [synonymInput, setSynonymInput] = useState('');
+  const [columnDropdownOpen, setColumnDropdownOpen] = useState(false);
+  const [collapsedRelDataSources, setCollapsedRelDataSources] = useState<Set<string>>(new Set());
+  const [collapsedRelTables, setCollapsedRelTables] = useState<Set<string>>(new Set());
+  const [isCustomLookup, setIsCustomLookup] = useState(false);
 
   // ─── YAML Serialization ────────────────────────────────────────────────────
   useEffect(() => {
@@ -286,7 +356,6 @@ export default function SemanticLayerDetail() {
     const config = {
       generalInstruction,
       dialect: dialectConfig.dialect,
-      mandatoryFilters: dialectConfig.mandatoryFilters,
       viewDomain,
       primaryAudience,
       businessDescription,
@@ -325,8 +394,8 @@ export default function SemanticLayerDetail() {
         if (parsed.viewDomain !== undefined) setViewDomain(parsed.viewDomain);
         if (parsed.primaryAudience !== undefined) setPrimaryAudience(parsed.primaryAudience);
         if (parsed.businessDescription !== undefined) setBusinessDescription(parsed.businessDescription);
-        if (parsed.dialect || parsed.mandatoryFilters !== undefined) {
-          setDialectConfig(prev => ({ ...prev, ...(parsed.dialect ? { dialect: parsed.dialect } : {}), ...(parsed.mandatoryFilters !== undefined ? { mandatoryFilters: parsed.mandatoryFilters } : {}) }));
+        if (parsed.dialect) {
+          setDialectConfig(prev => ({ ...prev, dialect: parsed.dialect }));
         }
         setYamlError(null);
       } catch (e: any) {
@@ -352,6 +421,17 @@ export default function SemanticLayerDetail() {
       return `For grouping, I'd use the dimensions defined in the semantic layer. Tip: check the General tab for all available dimensions.`;
     }
     return `Understood! Based on the semantic layer configuration with ${entities.length} entit${entities.length === 1 ? 'y' : 'ies'}, ${measures.length} measure${measures.length === 1 ? '' : 's'}, and ${dimensions.length} dimension${dimensions.length === 1 ? '' : 's'}, I'd construct the appropriate query. Try asking about a specific metric or dimension.`;
+  };
+
+  const getColIcon = (type: string) => {
+    switch (type) {
+      case 'DATE': return <Calendar className="w-3.5 h-3.5 text-orange-500 flex-shrink-0" />;
+      case 'DATETIME': return <Clock className="w-3.5 h-3.5 text-orange-400 flex-shrink-0" />;
+      case 'BOOLEAN': return <ToggleLeft className="w-3.5 h-3.5 text-green-500 flex-shrink-0" />;
+      case 'DECIMAL': return <Hash className="w-3.5 h-3.5 text-purple-500 flex-shrink-0" />;
+      case 'INTEGER': return <Hash className="w-3.5 h-3.5 text-blue-500 flex-shrink-0" />;
+      default: return <Type className="w-3.5 h-3.5 text-neutral-400 flex-shrink-0" />;
+    }
   };
 
   const handleChatSend = () => {
@@ -451,6 +531,7 @@ export default function SemanticLayerDetail() {
     setEditingIndex(-1);
     setRelationshipStep(1);
     setSelectedLookup(null);
+    setIsCustomLookup(false);
     setExprValidation(null);
   };
 
@@ -482,111 +563,25 @@ export default function SemanticLayerDetail() {
     }
   };
 
-  // Generate suggested lookups based on selected tables
-  const getSuggestedLookups = () => {
-    if (!layer || !layer.columns) return [];
-
-    const lookups: Array<{ id: string; from: string; to: string; fromTable: string; toTable: string; fromColumn: string; toColumn: string }> = [];
-
-    // Add sample lookups first
-    const sampleLookups = [
-      {
-        id: 'sample_1',
-        from: 'Salesforce CRM - Accounts',
-        to: 'Salesforce CRM - Opportunities',
-        fromTable: 'Accounts',
-        toTable: 'Opportunities',
-        fromColumn: 'AccountID',
-        toColumn: 'AccountID'
-      },
-      {
-        id: 'sample_2',
-        from: 'Salesforce CRM - Opportunities',
-        to: 'Salesforce CRM - OpportunityLineItems',
-        fromTable: 'Opportunities',
-        toTable: 'OpportunityLineItems',
-        fromColumn: 'OpportunityID',
-        toColumn: 'OpportunityID'
-      },
-      {
-        id: 'sample_3',
-        from: 'Salesforce CRM - Contacts',
-        to: 'Salesforce CRM - Accounts',
-        fromTable: 'Contacts',
-        toTable: 'Accounts',
-        fromColumn: 'AccountID',
-        toColumn: 'AccountID'
-      },
-      {
-        id: 'sample_4',
-        from: 'Quickbooks - Invoices',
-        to: 'Quickbooks - Customers',
-        fromTable: 'Invoices',
-        toTable: 'Customers',
-        fromColumn: 'CustomerID',
-        toColumn: 'CustomerID'
-      },
-      {
-        id: 'sample_5',
-        from: 'Zoho Desk - Tickets',
-        to: 'Zoho Desk - Contacts',
-        fromTable: 'Tickets',
-        toTable: 'Contacts',
-        fromColumn: 'ContactID',
-        toColumn: 'ContactID'
-      },
-      {
-        id: 'sample_6',
-        from: 'Salesforce CRM - Accounts',
-        to: 'Quickbooks - Customers',
-        fromTable: 'Accounts',
-        toTable: 'Customers',
-        fromColumn: 'CustomerID',
-        toColumn: 'CustomerID'
-      }
-    ];
-
-    lookups.push(...sampleLookups);
-
-    const sources = Object.keys(layer.columns);
-
-    // Generate lookups between tables within each data source
-    sources.forEach(sourceId => {
-      const tables = Object.keys(layer.columns[sourceId]);
-      const sourceName = layer.dataSources.find(ds => ds === sourceId) || sourceId;
-
-      // Create lookups between each pair of tables
-      for (let i = 0; i < tables.length; i++) {
-        for (let j = i + 1; j < tables.length; j++) {
-          const table1 = tables[i];
-          const table2 = tables[j];
-          const columns1 = layer.columns[sourceId][table1];
-          const columns2 = layer.columns[sourceId][table2];
-
-          // Find potential foreign key relationships (columns with "id" in the name)
-          columns1.forEach(col1 => {
-            if (col1.toLowerCase().includes('id')) {
-              columns2.forEach(col2 => {
-                if (col2.toLowerCase().includes('id')) {
-                  lookups.push({
-                    id: `${sourceId}_${table1}_${table2}_${col1}_${col2}`,
-                    from: `${sourceName} - ${table1}`,
-                    to: `${sourceName} - ${table2}`,
-                    fromTable: table1,
-                    toTable: table2,
-                    fromColumn: col1,
-                    toColumn: col2
-                  });
-                }
-              });
-            }
-          });
-        }
-      }
-    });
-
-    return lookups;
+  const validateSql = (sql: string): { valid: boolean; message: string } => {
+    if (!sql.trim()) return { valid: false, message: 'Expression cannot be empty.' };
+    if (/^\s*SELECT\b/i.test(sql.trim())) {
+      return { valid: false, message: '✗ Use an expression only — full SELECT statements are not supported here.' };
+    }
+    const hasSyntaxError = /[;]/.test(sql);
+    if (hasSyntaxError) return { valid: false, message: '✗ Remove statement terminators (semicolons) from expressions.' };
+    return { valid: true, message: '✓ Expression looks valid.' };
   };
+
+  // Suggested lookups based on actual tables
+  const getSuggestedLookups = () => [
+    { id: 'lk_1', from: 'Orders', to: 'Customers', fromTable: 'Orders', toTable: 'Customers', fromColumn: 'customer_id', toColumn: 'customer_id' },
+    { id: 'lk_2', from: 'Orders', to: 'Products', fromTable: 'Orders', toTable: 'Products', fromColumn: 'order_id', toColumn: 'product_id' },
+    { id: 'lk_3', from: 'Customers', to: 'Cities', fromTable: 'Customers', toTable: 'Cities', fromColumn: 'city', toColumn: 'city_name' },
+    { id: 'lk_4', from: 'Customers', to: 'Cities', fromTable: 'Customers', toTable: 'Cities', fromColumn: 'country', toColumn: 'country' },
+    { id: 'lk_5', from: 'Products', to: 'Orders', fromTable: 'Products', toTable: 'Orders', fromColumn: 'product_id', toColumn: 'order_id' },
+    { id: 'lk_6', from: 'Cities', to: 'Customers', fromTable: 'Cities', toTable: 'Customers', fromColumn: 'city_name', toColumn: 'city' },
+  ];
 
   // Generate multiple possible paths for a selected lookup
   const getAvailablePathsForLookup = (lookup: any) => {
@@ -717,21 +712,21 @@ export default function SemanticLayerDetail() {
 
     // Handle relationship
     if (sidePaneType === 'relationship') {
-      if (selectedLookup) {
-        const newRelationship = {
+      const ft = editingItem?.customFromTable || '';
+      const tt = editingItem?.customToTable || '';
+      const fc = editingItem?.customFromColumn || '';
+      const tc = editingItem?.customToColumn || '';
+      if (ft && tt && fc && tc) {
+        setRelationships([...relationships, {
           id: Date.now().toString(),
-          from: selectedLookup.from,
-          to: selectedLookup.to,
-          fromTable: selectedLookup.fromTable,
-          toTable: selectedLookup.toTable,
-          fromColumn: selectedLookup.fromColumn,
-          toColumn: selectedLookup.toColumn,
+          from: ft, to: tt,
+          fromTable: ft, toTable: tt,
+          fromColumn: fc, toColumn: tc,
           description: editingItem.description,
           synonym: editingItem.synonym,
           cardinality: editingItem.cardinality,
           joinType: editingItem.joinType || 'left_outer',
-        };
-        setRelationships([...relationships, newRelationship]);
+        }]);
       }
       closeSidePane();
       return;
@@ -1153,9 +1148,10 @@ export default function SemanticLayerDetail() {
             </div>
           </div>
 
-          {/* Tab Content */}
-          <div className="flex-1 overflow-hidden">
-            <div className="h-full overflow-y-auto">
+          {/* Tab Content + Right Panel */}
+          <div className="flex flex-1 overflow-hidden min-h-0">
+            <div className="flex-1 overflow-hidden min-w-0">
+              <div className="h-full overflow-y-auto">
               {/* Overview Tab */}
               {activeTab === 'overview' && (
                 <div className="p-6 max-w-6xl mx-auto">
@@ -1540,30 +1536,22 @@ export default function SemanticLayerDetail() {
                     )}
                   </div>
 
-                  {/* Mandatory Filters */}
-                  <div className="mt-6 p-4 bg-neutral-50 rounded-lg border border-neutral-200">
-                    <label className="block text-sm font-medium text-neutral-700 mb-2">
-                      Mandatory Filters
-                    </label>
-                    <input
-                      type="text"
-                      value={dialectConfig.mandatoryFilters}
-                      onChange={(e) => setDialectConfig({ ...dialectConfig, mandatoryFilters: e.target.value })}
-                      className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                      placeholder="e.g., is_deleted = 0, company_id = 1, is_test = 0"
-                    />
-                    <p className="text-xs text-neutral-500 mt-1">WHERE conditions always appended to every generated query — use this to exclude deleted, test, or out-of-scope records</p>
-                  </div>
                 </div>
               )}
 
               {/* Relationships Tab */}
               {activeTab === 'relationships' && (
                 <div className="p-6">
-                  <h3 className="text-lg font-medium text-neutral-900 mb-2">Relationships</h3>
-                  <p className="text-sm text-neutral-600 mb-6">
-                    Define relationships between different data sources
-                  </p>
+                  <div className="flex items-center justify-between mb-6">
+                    <h3 className="text-lg font-medium text-neutral-900">Relationships</h3>
+                    <button
+                      onClick={() => openSidePane('relationship')}
+                      className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition-colors text-sm font-medium flex items-center gap-2"
+                    >
+                      <Plus className="w-4 h-4" />
+                      Add Relationship
+                    </button>
+                  </div>
 
                   {relationships.length === 0 ? (
                     <div className="border border-neutral-300 rounded-lg p-8 text-center">
@@ -1577,54 +1565,40 @@ export default function SemanticLayerDetail() {
                       </button>
                     </div>
                   ) : (
-                    <div>
-                      <div className="flex items-center justify-between mb-4">
-                        <button
-                          onClick={() => openSidePane('relationship')}
-                          className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition-colors text-sm font-medium flex items-center gap-2"
-                        >
-                          <Plus className="w-4 h-4" />
-                          Add Relationship
-                        </button>
-                      </div>
-
-                      <div className="space-y-3">
-                        {relationships.map((rel, index) => (
-                          <div key={rel.id} className="border border-neutral-300 rounded-lg p-4">
-                            <div className="flex items-start justify-between mb-2">
-                              <div className="flex-1">
-                                <div className="flex items-center gap-2 mb-2">
-                                  <span className="text-sm font-medium text-neutral-900">{rel.from}</span>
-                                  <span className="text-neutral-400">→</span>
-                                  <span className="text-sm font-medium text-neutral-900">{rel.to}</span>
-                                </div>
-                                <p className="text-xs text-neutral-600 mb-1">
-                                  {rel.fromTable}.{rel.fromColumn} → {rel.toTable}.{rel.toColumn}
-                                </p>
-                                {rel.cardinality && (
-                                  <span className="inline-flex items-center px-2 py-0.5 bg-blue-100 text-blue-800 rounded text-xs font-medium">
-                                    {rel.cardinality}
-                                  </span>
-                                )}
+                    <div className="space-y-3">
+                      {relationships.map((rel, index) => (
+                        <div key={rel.id} className="border border-neutral-300 rounded-lg p-4">
+                          <div className="flex items-start justify-between mb-2">
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2 mb-2">
+                                <span className="text-sm font-medium text-neutral-900">{rel.from}</span>
+                                <span className="text-neutral-400">→</span>
+                                <span className="text-sm font-medium text-neutral-900">{rel.to}</span>
                               </div>
-                              <button
-                                onClick={() => {
-                                  setRelationships(relationships.filter((_, i) => i !== index));
-                                }}
-                                className="text-red-600 hover:text-red-800 ml-4"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
+                              <p className="text-xs text-neutral-600 mb-1">
+                                {rel.fromTable}.{rel.fromColumn} → {rel.toTable}.{rel.toColumn}
+                              </p>
+                              {rel.cardinality && (
+                                <span className="inline-flex items-center px-2 py-0.5 bg-blue-100 text-blue-800 rounded text-xs font-medium">
+                                  {rel.cardinality}
+                                </span>
+                              )}
                             </div>
-                            {rel.description && (
-                              <p className="text-xs text-neutral-500 mt-2">{rel.description}</p>
-                            )}
-                            {rel.synonym && (
-                              <p className="text-xs text-neutral-400 mt-1">Synonyms: {rel.synonym}</p>
-                            )}
+                            <button
+                              onClick={() => setRelationships(relationships.filter((_, i) => i !== index))}
+                              className="text-red-600 hover:text-red-800 ml-4"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
                           </div>
-                        ))}
-                      </div>
+                          {rel.description && (
+                            <p className="text-xs text-neutral-500 mt-2">{rel.description}</p>
+                          )}
+                          {rel.synonym && (
+                            <p className="text-xs text-neutral-400 mt-1">Synonyms: {rel.synonym}</p>
+                          )}
+                        </div>
+                      ))}
                     </div>
                   )}
                 </div>
@@ -1755,18 +1729,24 @@ export default function SemanticLayerDetail() {
                               ))}
                             </select>
                           ) : (
-                            <textarea
-                              value={editingQuestion?.content || ''}
-                              onChange={(e) => setEditingQuestion({ ...editingQuestion, content: e.target.value })}
-                              placeholder="Enter the expected SQL query..."
-                              rows={5}
-                              className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none font-mono"
-                            />
+                            <div>
+                              <textarea
+                                value={editingQuestion?.content || ''}
+                                onChange={(e) => { setEditingQuestion({ ...editingQuestion, content: e.target.value }); setQuestionSqlValidation(null); }}
+                                onBlur={(e) => setQuestionSqlValidation(validateSql(e.target.value))}
+                                placeholder="Enter the expected SQL query..."
+                                rows={5}
+                                className={`w-full px-3 py-2 border rounded text-sm focus:outline-none focus:ring-2 focus:border-transparent resize-none font-mono ${questionSqlValidation ? (questionSqlValidation.valid ? 'border-green-400 focus:ring-green-400' : 'border-red-400 focus:ring-red-400') : 'border-neutral-300 focus:ring-blue-500'}`}
+                              />
+                              {questionSqlValidation && (
+                                <p className={`text-xs mt-1 ${questionSqlValidation.valid ? 'text-green-600' : 'text-red-500'}`}>{questionSqlValidation.message}</p>
+                              )}
+                            </div>
                           )}
                         </div>
                       </div>
                       <div className="px-6 py-4 border-t border-neutral-300 flex gap-3">
-                        <button onClick={() => setQuestionSidePaneOpen(false)} className="flex-1 px-4 py-2 border border-neutral-300 text-neutral-700 rounded hover:bg-neutral-50 transition-colors text-sm font-medium">Cancel</button>
+                        <button onClick={() => { setQuestionSidePaneOpen(false); setQuestionSqlValidation(null); }} className="flex-1 px-4 py-2 border border-neutral-300 text-neutral-700 rounded hover:bg-neutral-50 transition-colors text-sm font-medium">Cancel</button>
                         <button
                           onClick={() => {
                             if (!editingQuestion?.question || !editingQuestion?.content) return;
@@ -1893,16 +1873,20 @@ export default function SemanticLayerDetail() {
                           <label className="block text-sm font-medium text-neutral-700 mb-2">SQL Expression</label>
                           <textarea
                             value={editingGlossaryTerm?.sql || ''}
-                            onChange={(e) => setEditingGlossaryTerm({ ...editingGlossaryTerm, sql: e.target.value })}
+                            onChange={(e) => { setEditingGlossaryTerm({ ...editingGlossaryTerm, sql: e.target.value }); setGlossarySqlValidation(null); }}
+                            onBlur={(e) => { if (e.target.value.trim()) setGlossarySqlValidation(validateSql(e.target.value)); }}
                             placeholder={"e.g., SUM(net_amt) WHERE status NOT IN ('R','C')"}
                             rows={3}
-                            className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none font-mono"
+                            className={`w-full px-3 py-2 border rounded text-sm focus:outline-none focus:ring-2 focus:border-transparent resize-none font-mono ${glossarySqlValidation ? (glossarySqlValidation.valid ? 'border-green-400 focus:ring-green-400' : 'border-red-400 focus:ring-red-400') : 'border-neutral-300 focus:ring-blue-500'}`}
                           />
-                          <p className="text-xs text-neutral-500 mt-1">Optional SQL that precisely defines this term</p>
+                          {glossarySqlValidation && (
+                            <p className={`text-xs mt-1 ${glossarySqlValidation.valid ? 'text-green-600' : 'text-red-500'}`}>{glossarySqlValidation.message}</p>
+                          )}
+                          {!glossarySqlValidation && <p className="text-xs text-neutral-500 mt-1">Optional SQL that precisely defines this term</p>}
                         </div>
                       </div>
                       <div className="px-6 py-4 border-t border-neutral-300 flex gap-3">
-                        <button onClick={() => setGlossarySidePaneOpen(false)} className="flex-1 px-4 py-2 border border-neutral-300 text-neutral-700 rounded hover:bg-neutral-50 transition-colors text-sm font-medium">Cancel</button>
+                        <button onClick={() => { setGlossarySidePaneOpen(false); setGlossarySqlValidation(null); }} className="flex-1 px-4 py-2 border border-neutral-300 text-neutral-700 rounded hover:bg-neutral-50 transition-colors text-sm font-medium">Cancel</button>
                         <button
                           onClick={() => {
                             if (!editingGlossaryTerm?.term || !editingGlossaryTerm?.definition) return;
@@ -1944,19 +1928,31 @@ export default function SemanticLayerDetail() {
                       </div>
                     </div>
 
-                    {/* Tables List */}
+                    {/* Tables List grouped by Data Source */}
                     <div className="flex-1 overflow-y-auto p-2">
-                      {filteredTables.map((table) => (
-                        <button
-                          key={table.id}
-                          onClick={() => setSelectedTable(table.name)}
-                          className={`w-full text-left px-3 py-2.5 rounded mb-1 text-sm transition-colors ${selectedTable === table.name
-                              ? 'bg-blue-600 text-white'
-                              : 'text-neutral-700 hover:bg-neutral-200'
-                            }`}
-                        >
-                          {table.name}
-                        </button>
+                      {Object.entries(
+                        filteredTables.reduce((acc: Record<string, typeof filteredTables>, table) => {
+                          const ds = (table as any).dataSource || 'Other';
+                          if (!acc[ds]) acc[ds] = [];
+                          acc[ds].push(table);
+                          return acc;
+                        }, {})
+                      ).map(([source, sourceTables]) => (
+                        <div key={source} className="mb-3">
+                          <p className="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider px-3 py-1">{source}</p>
+                          {sourceTables.map((table) => (
+                            <button
+                              key={table.id}
+                              onClick={() => setSelectedTable(table.name)}
+                              className={`w-full text-left px-3 py-2.5 rounded mb-0.5 text-sm transition-colors ${selectedTable === table.name
+                                  ? 'bg-blue-600 text-white'
+                                  : 'text-neutral-700 hover:bg-neutral-200'
+                                }`}
+                            >
+                              {table.name}
+                            </button>
+                          ))}
+                        </div>
                       ))}
                     </div>
 
@@ -1974,8 +1970,33 @@ export default function SemanticLayerDetail() {
                     <div className="flex-1 overflow-y-auto p-6">
                       {/* Table Header */}
                       <div className="flex items-center gap-2 mb-6">
-                        <h3 className="text-2xl font-medium text-neutral-900">{currentTable.name}</h3>
-                        <button className="text-neutral-500 hover:text-neutral-700">
+                        {editingTableName ? (
+                          <input
+                            autoFocus
+                            type="text"
+                            value={tableNameDraft}
+                            onChange={(e) => setTableNameDraft(e.target.value)}
+                            onBlur={() => {
+                              if (tableNameDraft.trim()) {
+                                const newName = tableNameDraft.trim();
+                                setTables(tables.map(t => t.id === currentTable.id ? { ...t, name: newName } : t));
+                                setSelectedTable(newName);
+                              }
+                              setEditingTableName(false);
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') e.currentTarget.blur();
+                              if (e.key === 'Escape') { setEditingTableName(false); }
+                            }}
+                            className="text-2xl font-medium text-neutral-900 border-b-2 border-blue-500 outline-none bg-transparent"
+                          />
+                        ) : (
+                          <h3 className="text-2xl font-medium text-neutral-900">{currentTable.name}</h3>
+                        )}
+                        <button
+                          onClick={() => { setTableNameDraft(currentTable.name); setEditingTableName(true); }}
+                          className="text-neutral-500 hover:text-neutral-700"
+                        >
                           <Edit2 className="w-4 h-4" />
                         </button>
                       </div>
@@ -1987,6 +2008,36 @@ export default function SemanticLayerDetail() {
                         </label>
                         <div className="inline-flex items-center px-3 py-1.5 bg-neutral-200 text-neutral-800 rounded text-sm">
                           {currentTable.physicalTable}
+                        </div>
+                      </div>
+
+                      {/* Primary Key & Unique Key */}
+                      <div className="grid grid-cols-2 gap-4 mb-6">
+                        <div>
+                          <label className="block text-sm font-medium text-neutral-700 mb-2">Primary Key</label>
+                          <select
+                            value={(currentTable as any).primaryKey || ''}
+                            onChange={(e) => setTables(tables.map(t => t.id === currentTable.id ? { ...t, primaryKey: e.target.value } : t))}
+                            className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
+                          >
+                            <option value="">— None —</option>
+                            {(currentTable.columns || []).map((col: any) => (
+                              <option key={col.name} value={col.name}>{col.name}</option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-neutral-700 mb-2">Unique Key</label>
+                          <select
+                            value={(currentTable as any).uniqueKey || ''}
+                            onChange={(e) => setTables(tables.map(t => t.id === currentTable.id ? { ...t, uniqueKey: e.target.value } : t))}
+                            className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
+                          >
+                            <option value="">— None —</option>
+                            {(currentTable.columns || []).map((col: any) => (
+                              <option key={col.name} value={col.name}>{col.name}</option>
+                            ))}
+                          </select>
                         </div>
                       </div>
 
@@ -2007,22 +2058,70 @@ export default function SemanticLayerDetail() {
                         />
                       </div>
 
-                      {/* Grain */}
+                      {/* Synonyms */}
                       <div className="mb-8">
-                        <label className="block text-sm font-medium text-neutral-700 mb-2">Grain</label>
-                        <input
-                          type="text"
-                          value={currentTable.grain}
-                          onChange={(e) => {
-                            const updatedTables = tables.map(t =>
-                              t.id === currentTable.id ? { ...t, grain: e.target.value } : t
-                            );
-                            setTables(updatedTables);
+                        <label className="block text-sm font-medium text-neutral-700 mb-2">Synonyms</label>
+                        <div
+                          className="flex flex-wrap gap-1.5 px-3 py-2 border border-neutral-300 rounded text-sm focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-transparent min-h-[38px] cursor-text"
+                          onClick={(e) => {
+                            const input = e.currentTarget.querySelector('input');
+                            if (input) input.focus();
                           }}
-                          className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                          placeholder="One row represents..."
-                        />
-                        <p className="text-xs text-neutral-500 mt-1">Describe what a single row in this table represents — helps AI avoid wrong aggregations.</p>
+                        >
+                          {currentTable.grain.split(',').map(t => t.trim()).filter(Boolean).map((tag, i) => (
+                            <span key={i} className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-100 text-blue-700 rounded text-xs font-medium">
+                              {tag}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const tags = currentTable.grain.split(',').map(t => t.trim()).filter(Boolean);
+                                  tags.splice(i, 1);
+                                  setTables(tables.map(t => t.id === currentTable.id ? { ...t, grain: tags.join(', ') } : t));
+                                }}
+                                className="hover:text-blue-900 leading-none"
+                              >×</button>
+                            </span>
+                          ))}
+                          <input
+                            type="text"
+                            value={synonymInput}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              if (val.includes(',')) {
+                                const newTag = val.replace(/,/g, '').trim();
+                                if (newTag) {
+                                  const tags = currentTable.grain.split(',').map(t => t.trim()).filter(Boolean);
+                                  tags.push(newTag);
+                                  setTables(tables.map(t => t.id === currentTable.id ? { ...t, grain: tags.join(', ') } : t));
+                                }
+                                setSynonymInput('');
+                              } else {
+                                setSynonymInput(val);
+                              }
+                            }}
+                            onBlur={() => {
+                              const newTag = synonymInput.trim();
+                              if (newTag) {
+                                const tags = currentTable.grain.split(',').map(t => t.trim()).filter(Boolean);
+                                tags.push(newTag);
+                                setTables(tables.map(t => t.id === currentTable.id ? { ...t, grain: tags.join(', ') } : t));
+                                setSynonymInput('');
+                              }
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Backspace' && synonymInput === '') {
+                                const tags = currentTable.grain.split(',').map(t => t.trim()).filter(Boolean);
+                                if (tags.length > 0) {
+                                  tags.pop();
+                                  setTables(tables.map(t => t.id === currentTable.id ? { ...t, grain: tags.join(', ') } : t));
+                                }
+                              }
+                            }}
+                            placeholder={currentTable.grain ? '' : 'e.g. orders, transactions, purchases'}
+                            className="flex-1 min-w-[120px] bg-transparent focus:outline-none text-sm text-neutral-800 placeholder-neutral-400"
+                          />
+                        </div>
+                        <p className="text-xs text-neutral-500 mt-1">Add alternative names or terms for this table — helps AI understand different ways users might refer to it.</p>
                       </div>
 
 
@@ -2046,7 +2145,7 @@ export default function SemanticLayerDetail() {
                           <div className="border border-neutral-300 rounded-lg overflow-hidden">
                             <div className="bg-neutral-100 border-b border-neutral-300">
                               <div className="grid grid-cols-12 gap-4 px-4 py-3">
-                                <span className="col-span-3 text-sm font-medium text-neutral-700">Column Name</span>
+                                <span className="col-span-3 text-sm font-medium text-neutral-700">Column</span>
                                 <span className="col-span-2 text-sm font-medium text-neutral-700">Time Granularity</span>
                                 <span className="col-span-3 text-sm font-medium text-neutral-700">Synonyms</span>
                                 <span className="col-span-3 text-sm font-medium text-neutral-700">Description</span>
@@ -2086,7 +2185,7 @@ export default function SemanticLayerDetail() {
                           <div className="border border-neutral-300 rounded-lg overflow-hidden">
                             <div className="bg-neutral-100 border-b border-neutral-300">
                               <div className="grid grid-cols-12 gap-4 px-4 py-3">
-                                <span className="col-span-3 text-sm font-medium text-neutral-700">Column Name</span>
+                                <span className="col-span-3 text-sm font-medium text-neutral-700">Column</span>
                                 <span className="col-span-2 text-sm font-medium text-neutral-700">Data Type</span>
                                 <span className="col-span-3 text-sm font-medium text-neutral-700">Synonyms</span>
                                 <span className="col-span-3 text-sm font-medium text-neutral-700">Description</span>
@@ -2135,7 +2234,7 @@ export default function SemanticLayerDetail() {
                           <div className="border border-neutral-300 rounded-lg overflow-hidden">
                             <div className="bg-neutral-100 border-b border-neutral-300">
                               <div className="grid grid-cols-12 gap-4 px-4 py-3">
-                                <span className="col-span-3 text-sm font-medium text-neutral-700">Column Name</span>
+                                <span className="col-span-3 text-sm font-medium text-neutral-700">Column</span>
                                 <span className="col-span-2 text-sm font-medium text-neutral-700">Data Type</span>
                                 <span className="col-span-3 text-sm font-medium text-neutral-700">Synonyms</span>
                                 <span className="col-span-3 text-sm font-medium text-neutral-700">Description</span>
@@ -2271,7 +2370,7 @@ export default function SemanticLayerDetail() {
                         {sidePaneType === 'entity' && (
                           <div className="space-y-4">
                             <div>
-                              <label className="block text-sm font-medium text-neutral-700 mb-2">Column Name</label>
+                              <label className="block text-sm font-medium text-neutral-700 mb-2">Column</label>
                               <input type="text" value={editingItem?.columnName || ''} onChange={(e) => setEditingItem({ ...editingItem, columnName: e.target.value })} className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="e.g., Order ID, Email ID" />
                             </div>
                             <div>
@@ -2306,8 +2405,46 @@ export default function SemanticLayerDetail() {
                         {sidePaneType === 'timeDimension' && (
                           <div className="space-y-4">
                             <div>
-                              <label className="block text-sm font-medium text-neutral-700 mb-2">Column Name</label>
-                              <input type="text" value={editingItem?.columnName || ''} onChange={(e) => setEditingItem({ ...editingItem, columnName: e.target.value })} className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="e.g., Order Placed Date" />
+                              <label className="block text-sm font-medium text-neutral-700 mb-2">Column</label>
+                              <div className="relative">
+                                <button
+                                  type="button"
+                                  onClick={() => setColumnDropdownOpen(prev => !prev)}
+                                  className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 text-left flex items-center justify-between bg-white"
+                                >
+                                  {editingItem?.columnName ? (
+                                    <span className="flex items-center gap-2">
+                                      {getColIcon((currentTable?.columns as any[])?.find(c => c.name === editingItem.columnName)?.type || '')}
+                                      <span className="text-neutral-800">{editingItem.columnName}</span>
+                                      <span className="text-xs text-neutral-400 ml-1">{(currentTable?.columns as any[])?.find(c => c.name === editingItem.columnName)?.type}</span>
+                                    </span>
+                                  ) : (
+                                    <span className="text-neutral-400">Select a column...</span>
+                                  )}
+                                  <ChevronDown className="w-4 h-4 text-neutral-400 flex-shrink-0" />
+                                </button>
+                                {columnDropdownOpen && (
+                                  <div className="absolute z-50 w-full mt-1 bg-white border border-neutral-200 rounded shadow-lg max-h-48 overflow-y-auto">
+                                    {(currentTable?.columns as any[] || []).map((col: any) => (
+                                      <button
+                                        key={col.name}
+                                        type="button"
+                                        onClick={() => { setEditingItem({ ...editingItem, columnName: col.name }); setColumnDropdownOpen(false); }}
+                                        className={`w-full px-3 py-2 text-left text-sm hover:bg-neutral-50 flex items-center gap-2 ${editingItem?.columnName === col.name ? 'bg-blue-50' : ''}`}
+                                      >
+                                        {getColIcon(col.type)}
+                                        <span className="flex-1 text-neutral-800">{col.name}</span>
+                                        <span className="text-xs text-neutral-400">{col.type}</span>
+                                      </button>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium text-neutral-700 mb-2">Logical Name <span className="text-neutral-400 font-normal text-xs">(optional)</span></label>
+                              <input type="text" value={editingItem?.logicalName || ''} onChange={(e) => setEditingItem({ ...editingItem, logicalName: e.target.value })} className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="e.g., Order Date" />
+                              <p className="text-xs text-neutral-500 mt-1">Human-readable name shown in reports and queries</p>
                             </div>
                             <div>
                               <label className="block text-sm font-medium text-neutral-700 mb-2">Synonyms</label>
@@ -2397,8 +2534,46 @@ export default function SemanticLayerDetail() {
                         {sidePaneType === 'dimension' && (
                           <div className="space-y-4">
                             <div>
-                              <label className="block text-sm font-medium text-neutral-700 mb-2">Column Name</label>
-                              <input type="text" value={editingItem?.columnName || ''} onChange={(e) => setEditingItem({ ...editingItem, columnName: e.target.value })} className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="e.g., Customer Name" />
+                              <label className="block text-sm font-medium text-neutral-700 mb-2">Column</label>
+                              <div className="relative">
+                                <button
+                                  type="button"
+                                  onClick={() => setColumnDropdownOpen(prev => !prev)}
+                                  className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 text-left flex items-center justify-between bg-white"
+                                >
+                                  {editingItem?.columnName ? (
+                                    <span className="flex items-center gap-2">
+                                      {getColIcon((currentTable?.columns as any[])?.find(c => c.name === editingItem.columnName)?.type || '')}
+                                      <span className="text-neutral-800">{editingItem.columnName}</span>
+                                      <span className="text-xs text-neutral-400 ml-1">{(currentTable?.columns as any[])?.find(c => c.name === editingItem.columnName)?.type}</span>
+                                    </span>
+                                  ) : (
+                                    <span className="text-neutral-400">Select a column...</span>
+                                  )}
+                                  <ChevronDown className="w-4 h-4 text-neutral-400 flex-shrink-0" />
+                                </button>
+                                {columnDropdownOpen && (
+                                  <div className="absolute z-50 w-full mt-1 bg-white border border-neutral-200 rounded shadow-lg max-h-48 overflow-y-auto">
+                                    {(currentTable?.columns as any[] || []).map((col: any) => (
+                                      <button
+                                        key={col.name}
+                                        type="button"
+                                        onClick={() => { setEditingItem({ ...editingItem, columnName: col.name }); setColumnDropdownOpen(false); }}
+                                        className={`w-full px-3 py-2 text-left text-sm hover:bg-neutral-50 flex items-center gap-2 ${editingItem?.columnName === col.name ? 'bg-blue-50' : ''}`}
+                                      >
+                                        {getColIcon(col.type)}
+                                        <span className="flex-1 text-neutral-800">{col.name}</span>
+                                        <span className="text-xs text-neutral-400">{col.type}</span>
+                                      </button>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium text-neutral-700 mb-2">Logical Name <span className="text-neutral-400 font-normal text-xs">(optional)</span></label>
+                              <input type="text" value={editingItem?.logicalName || ''} onChange={(e) => setEditingItem({ ...editingItem, logicalName: e.target.value })} className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="e.g., Customer Name" />
+                              <p className="text-xs text-neutral-500 mt-1">Human-readable name shown in reports and queries</p>
                             </div>
                             <div>
                               <label className="block text-sm font-medium text-neutral-700 mb-2">Synonyms</label>
@@ -2473,8 +2648,46 @@ export default function SemanticLayerDetail() {
                         {sidePaneType === 'measure' && (
                           <div className="space-y-4">
                             <div>
-                              <label className="block text-sm font-medium text-neutral-700 mb-2">Column Name</label>
-                              <input type="text" value={editingItem?.columnName || ''} onChange={(e) => setEditingItem({ ...editingItem, columnName: e.target.value })} className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="e.g., Revenue" />
+                              <label className="block text-sm font-medium text-neutral-700 mb-2">Column</label>
+                              <div className="relative">
+                                <button
+                                  type="button"
+                                  onClick={() => setColumnDropdownOpen(prev => !prev)}
+                                  className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 text-left flex items-center justify-between bg-white"
+                                >
+                                  {editingItem?.columnName ? (
+                                    <span className="flex items-center gap-2">
+                                      {getColIcon((currentTable?.columns as any[])?.find(c => c.name === editingItem.columnName)?.type || '')}
+                                      <span className="text-neutral-800">{editingItem.columnName}</span>
+                                      <span className="text-xs text-neutral-400 ml-1">{(currentTable?.columns as any[])?.find(c => c.name === editingItem.columnName)?.type}</span>
+                                    </span>
+                                  ) : (
+                                    <span className="text-neutral-400">Select a column...</span>
+                                  )}
+                                  <ChevronDown className="w-4 h-4 text-neutral-400 flex-shrink-0" />
+                                </button>
+                                {columnDropdownOpen && (
+                                  <div className="absolute z-50 w-full mt-1 bg-white border border-neutral-200 rounded shadow-lg max-h-48 overflow-y-auto">
+                                    {(currentTable?.columns as any[] || []).map((col: any) => (
+                                      <button
+                                        key={col.name}
+                                        type="button"
+                                        onClick={() => { setEditingItem({ ...editingItem, columnName: col.name }); setColumnDropdownOpen(false); }}
+                                        className={`w-full px-3 py-2 text-left text-sm hover:bg-neutral-50 flex items-center gap-2 ${editingItem?.columnName === col.name ? 'bg-blue-50' : ''}`}
+                                      >
+                                        {getColIcon(col.type)}
+                                        <span className="flex-1 text-neutral-800">{col.name}</span>
+                                        <span className="text-xs text-neutral-400">{col.type}</span>
+                                      </button>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                            <div>
+                              <label className="block text-sm font-medium text-neutral-700 mb-2">Logical Name <span className="text-neutral-400 font-normal text-xs">(optional)</span></label>
+                              <input type="text" value={editingItem?.logicalName || ''} onChange={(e) => setEditingItem({ ...editingItem, logicalName: e.target.value })} className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="e.g., Order Amount" />
+                              <p className="text-xs text-neutral-500 mt-1">Human-readable name shown in reports and queries</p>
                             </div>
                             <div>
                               <label className="block text-sm font-medium text-neutral-700 mb-2">Synonyms</label>
@@ -2542,7 +2755,8 @@ export default function SemanticLayerDetail() {
                             </div>
                             <div>
                               <label className="block text-sm font-medium text-neutral-700 mb-2">Expression</label>
-                              <textarea value={editingItem?.expression || ''} onChange={(e) => setEditingItem({ ...editingItem, expression: e.target.value })} rows={4} className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none font-mono" placeholder="e.g., SUM(Order Amount)" />
+                              <textarea value={editingItem?.expression || ''} onChange={(e) => { setEditingItem({ ...editingItem, expression: e.target.value }); setExprValidation(null); }} onBlur={(e) => setExprValidation(validateSql(e.target.value))} rows={4} className={`w-full px-3 py-2 border rounded text-sm focus:outline-none focus:ring-2 focus:border-transparent resize-none font-mono ${exprValidation ? (exprValidation.valid ? 'border-green-400 focus:ring-green-400' : 'border-red-400 focus:ring-red-400') : 'border-neutral-300 focus:ring-blue-500'}`} placeholder="e.g., SUM(Order Amount)" />
+                              {exprValidation && <p className={`text-xs mt-1 ${exprValidation.valid ? 'text-green-600' : 'text-red-500'}`}>{exprValidation.message}</p>}
                             </div>
                             <div>
                               <label className="block text-sm font-medium text-neutral-700 mb-2">Sentiment</label>
@@ -2656,11 +2870,13 @@ export default function SemanticLayerDetail() {
                               <label className="block text-sm font-medium text-neutral-700 mb-2">Expression</label>
                               <textarea
                                 value={editingItem?.expression || ''}
-                                onChange={(e) => setEditingItem({ ...editingItem, expression: e.target.value })}
+                                onChange={(e) => { setEditingItem({ ...editingItem, expression: e.target.value }); setExprValidation(null); }}
+                                onBlur={(e) => setExprValidation(validateSql(e.target.value))}
                                 rows={4}
-                                className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none font-mono"
+                                className={`w-full px-3 py-2 border rounded text-sm focus:outline-none focus:ring-2 focus:border-transparent resize-none font-mono ${exprValidation ? (exprValidation.valid ? 'border-green-400 focus:ring-green-400' : 'border-red-400 focus:ring-red-400') : 'border-neutral-300 focus:ring-blue-500'}`}
                                 placeholder="e.g., SUM(Order Amount) / COUNT(DISTINCT Order ID)"
                               />
+                              {exprValidation && <p className={`text-xs mt-1 ${exprValidation.valid ? 'text-green-600' : 'text-red-500'}`}>{exprValidation.message}</p>}
                             </div>
                             <div>
                               <label className="block text-sm font-medium text-neutral-700 mb-2">Format</label>
@@ -2702,11 +2918,13 @@ export default function SemanticLayerDetail() {
                               <label className="block text-sm font-medium text-neutral-700 mb-2">Expression</label>
                               <textarea
                                 value={editingItem?.expression || ''}
-                                onChange={(e) => setEditingItem({ ...editingItem, expression: e.target.value })}
+                                onChange={(e) => { setEditingItem({ ...editingItem, expression: e.target.value }); setExprValidation(null); }}
+                                onBlur={(e) => setExprValidation(validateSql(e.target.value))}
                                 rows={4}
-                                className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none font-mono"
+                                className={`w-full px-3 py-2 border rounded text-sm focus:outline-none focus:ring-2 focus:border-transparent resize-none font-mono ${exprValidation ? (exprValidation.valid ? 'border-green-400 focus:ring-green-400' : 'border-red-400 focus:ring-red-400') : 'border-neutral-300 focus:ring-blue-500'}`}
                                 placeholder="e.g., (SUM(Orders.Order Amount) - SUM(Orders.Order Amount, previous_period)) / SUM(Orders.Order Amount, previous_period)"
                               />
+                              {exprValidation && <p className={`text-xs mt-1 ${exprValidation.valid ? 'text-green-600' : 'text-red-500'}`}>{exprValidation.message}</p>}
                             </div>
                             <div>
                               <label className="block text-sm font-medium text-neutral-700 mb-2">Tables Used</label>
@@ -2779,42 +2997,8 @@ export default function SemanticLayerDetail() {
                 <div className="flex flex-1 overflow-hidden relative">
                   <div className="flex-1 overflow-y-auto p-6">
                     <h3 className="text-lg font-medium text-neutral-900 mb-2">Metrics</h3>
-                    <p className="text-sm text-neutral-600 mb-6">
-                      Define aggregate formulas and KPIs that span across multiple tables
-                    </p>
-
-                    {/* Metrics Sub-tabs */}
-                    <div className="border-b border-neutral-300 mb-6">
-                      <div className="flex gap-4">
-                        <button
-                          onClick={() => setActiveMetricsTab('aggregate')}
-                          className={`pb-2 text-sm font-medium border-b-2 transition-colors ${activeMetricsTab === 'aggregate'
-                              ? 'border-blue-600 text-blue-600'
-                              : 'border-transparent text-neutral-600 hover:text-neutral-900'
-                            }`}
-                        >
-                          Aggregate Formula
-                        </button>
-                        <button
-                          onClick={() => setActiveMetricsTab('kpis')}
-                          className={`pb-2 text-sm font-medium border-b-2 transition-colors ${activeMetricsTab === 'kpis'
-                              ? 'border-blue-600 text-blue-600'
-                              : 'border-transparent text-neutral-600 hover:text-neutral-900'
-                            }`}
-                        >
-                          KPIs (Multi-Table)
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Aggregate Formulas Content */}
-                    {activeMetricsTab === 'aggregate' && (
-                      <div>
+                    <div>
                         <div className="flex items-center justify-between mb-4">
-                          <div>
-                            <h4 className="text-base font-medium text-neutral-900">Aggregate Formulas</h4>
-                            <p className="text-xs text-neutral-500 mt-1">Complex calculations across your data</p>
-                          </div>
                           <button
                             onClick={() => openSidePane('aggregateFormula')}
                             className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition-colors text-sm font-medium flex items-center gap-2"
@@ -2885,90 +3069,15 @@ export default function SemanticLayerDetail() {
                           </div>
                         )}
                       </div>
-                    )}
 
-                    {/* KPIs Content */}
-                    {activeMetricsTab === 'kpis' && (
-                      <div>
-                        <div className="flex items-center justify-between mb-4">
-                          <div>
-                            <h4 className="text-base font-medium text-neutral-900">KPIs (Multi-Table)</h4>
-                            <p className="text-xs text-neutral-500 mt-1">Key performance indicators spanning multiple tables</p>
-                          </div>
-                          <button
-                            onClick={() => openSidePane('kpi')}
-                            className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition-colors text-sm font-medium flex items-center gap-2"
-                          >
-                            <Plus className="w-4 h-4" />
-                            Add KPI
-                          </button>
-                        </div>
-
-                        {kpis.length === 0 ? (
-                          <div className="border border-neutral-300 rounded-lg p-8 text-center">
-                            <p className="text-sm text-neutral-600">No KPIs defined yet</p>
-                          </div>
-                        ) : (
-                          <div className="space-y-3">
-                            {kpis.map((kpi, index) => (
-                              <div
-                                key={kpi.id}
-                                className="border border-neutral-300 rounded-lg p-4 hover:bg-neutral-50 cursor-pointer transition-colors"
-                                onClick={() => openSidePane('kpi', kpi, index)}
-                              >
-                                <div className="flex items-start justify-between mb-2">
-                                  <div className="flex-1">
-                                    <div className="flex items-center gap-2 mb-1">
-                                      <h5 className="text-sm font-medium text-neutral-900">{kpi.name}</h5>
-                                      {kpi.sentiment === 'positive' ? (
-                                        <TrendingUp className="w-4 h-4 text-green-600" />
-                                      ) : kpi.sentiment === 'negative' ? (
-                                        <TrendingDown className="w-4 h-4 text-red-600" />
-                                      ) : (
-                                        <Minus className="w-4 h-4 text-neutral-400" />
-                                      )}
-                                    </div>
-                                    <div className="flex gap-2 mt-2">
-                                      {kpi.tables.map((table, idx) => (
-                                        <span key={idx} className="inline-flex items-center px-2 py-0.5 bg-blue-100 text-blue-800 rounded text-xs font-medium">
-                                          {table}
-                                        </span>
-                                      ))}
-                                      {kpi.target && (
-                                        <span className="inline-flex items-center px-2 py-0.5 bg-green-100 text-green-800 rounded text-xs font-medium">
-                                          Target: {kpi.target}
-                                        </span>
-                                      )}
-                                    </div>
-                                  </div>
-                                  <button
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      deleteItem('kpi', index);
-                                    }}
-                                    className="text-red-600 hover:text-red-800 ml-4"
-                                  >
-                                    <Trash2 className="w-4 h-4" />
-                                  </button>
-                                </div>
-                                <p className="text-sm text-neutral-600 font-mono bg-neutral-50 px-2 py-1 rounded mb-2">{kpi.expression}</p>
-                                {kpi.description && (
-                                  <p className="text-xs text-neutral-500">{kpi.description}</p>
-                                )}
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    )}
                   </div>
 
                   {/* Side Pane for Metrics Tab */}
-                  {sidePaneOpen && (sidePaneType === 'aggregateFormula' || sidePaneType === 'kpi') && (
+                  {sidePaneOpen && sidePaneType === 'aggregateFormula' && (
                     <div className="fixed right-0 top-[60px] bottom-0 w-[400px] bg-white border-l border-neutral-300 shadow-lg flex flex-col z-50">
                       <div className="px-6 py-4 border-b border-neutral-300 flex items-center justify-between">
                         <h3 className="text-lg font-medium text-neutral-900">
-                          {editingIndex >= 0 ? 'Edit' : 'Add'} {sidePaneType === 'aggregateFormula' ? 'Aggregate Formula' : 'KPI'}
+                          {editingIndex >= 0 ? 'Edit' : 'Add'} Aggregate Formula
                         </h3>
                         <div className="flex items-center gap-2">
                           <button
@@ -3118,11 +3227,13 @@ export default function SemanticLayerDetail() {
                               <label className="block text-sm font-medium text-neutral-700 mb-2">Expression</label>
                               <textarea
                                 value={editingItem?.expression || ''}
-                                onChange={(e) => setEditingItem({ ...editingItem, expression: e.target.value })}
+                                onChange={(e) => { setEditingItem({ ...editingItem, expression: e.target.value }); setExprValidation(null); }}
+                                onBlur={(e) => setExprValidation(validateSql(e.target.value))}
                                 rows={4}
-                                className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none font-mono"
+                                className={`w-full px-3 py-2 border rounded text-sm focus:outline-none focus:ring-2 focus:border-transparent resize-none font-mono ${exprValidation ? (exprValidation.valid ? 'border-green-400 focus:ring-green-400' : 'border-red-400 focus:ring-red-400') : 'border-neutral-300 focus:ring-blue-500'}`}
                                 placeholder="e.g., (SUM(Orders.Order Amount) - SUM(Orders.Order Amount, previous_period)) / SUM(Orders.Order Amount, previous_period)"
                               />
+                              {exprValidation && <p className={`text-xs mt-1 ${exprValidation.valid ? 'text-green-600' : 'text-red-500'}`}>{exprValidation.message}</p>}
                             </div>
                             <div>
                               <label className="block text-sm font-medium text-neutral-700 mb-2">Synonyms</label>
@@ -3224,70 +3335,72 @@ export default function SemanticLayerDetail() {
 
                 <div className="flex-1 overflow-y-auto p-6">
                   {relationshipStep === 1 ? (
-                    <div className="space-y-5">
-                      {/* Tables with PK fields */}
-                      <div>
-                        <h4 className="text-xs font-semibold text-neutral-500 uppercase tracking-wide mb-2">Available Tables</h4>
-                        <div className="space-y-2">
-                          {tables.map((tbl) => {
-                            const pkFields = tbl.dimensions.filter((d: any) => d.keyType === 'primary');
-                            return (
-                              <div key={tbl.id} className="border border-neutral-200 rounded-lg px-3 py-2 bg-neutral-50">
-                                <p className="text-sm font-medium text-neutral-900 mb-1">{tbl.name}</p>
-                                {pkFields.length > 0 ? (
-                                  <div className="flex flex-wrap gap-1.5">
-                                    {pkFields.map((pk: any) => (
-                                      <span key={pk.id} className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-100 text-blue-700 rounded text-xs font-medium">
-                                        <span className="text-[10px] font-bold">PK</span> {pk.columnName}
-                                      </span>
-                                    ))}
-                                  </div>
-                                ) : (
-                                  <p className="text-xs text-neutral-400 italic">No primary key defined</p>
-                                )}
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
+                    <div className="space-y-1.5">
+                      {/* Create new lookup button */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsCustomLookup(true);
+                          setSelectedLookup(null);
+                          setRelationshipStep(2);
+                        }}
+                        className="w-full flex items-center gap-2 px-3 py-2.5 border border-dashed border-blue-400 rounded-lg text-blue-600 hover:bg-blue-50 transition-colors text-sm font-medium"
+                      >
+                        <Plus className="w-4 h-4" />
+                        Create a new lookup
+                      </button>
 
-                      {/* Available Lookups */}
-                      <div>
-                        <h4 className="text-xs font-semibold text-neutral-500 uppercase tracking-wide mb-2">Available Lookups</h4>
-                        {getSuggestedLookups().length === 0 ? (
-                          <div className="border border-neutral-300 rounded-lg p-4 text-center">
-                            <p className="text-sm text-neutral-600">No suggested lookups available</p>
-                            <p className="text-xs text-neutral-500 mt-1">Add more tables with primary keys to see suggestions</p>
-                          </div>
-                        ) : (
-                          <div className="space-y-2">
-                            {getSuggestedLookups().map(lookup => (
+                      {(() => {
+                        const allLookups = getSuggestedLookups();
+                        return tables.map((tbl) => {
+                          const tblKey = `sp::${tbl.id}`;
+                          const isCollapsed = collapsedRelTables.has(tblKey);
+                          const tblLookups = allLookups.filter(l => l.fromTable === tbl.name);
+                          return (
+                            <div key={tbl.id} className="border border-neutral-200 rounded-lg overflow-hidden">
                               <button
-                                key={lookup.id}
-                                onClick={() => {
-                                  setSelectedLookup(lookup);
-                                  const paths = getAvailablePathsForLookup(lookup);
-                                  setAvailablePaths(paths);
-                                  if (paths.length > 0) {
-                                    setSelectedPath(paths[0].id);
-                                  }
-                                  setRelationshipStep(2);
-                                }}
-                                className="w-full text-left border border-neutral-300 rounded-lg p-3 hover:bg-blue-50 hover:border-blue-300 transition-colors"
+                                type="button"
+                                onClick={() => setCollapsedRelTables(prev => { const n = new Set(prev); n.has(tblKey) ? n.delete(tblKey) : n.add(tblKey); return n; })}
+                                className="w-full flex items-center justify-between px-3 py-2.5 bg-neutral-50 hover:bg-neutral-100 transition-colors text-left"
                               >
-                                <div className="flex items-center gap-2 mb-1">
-                                  <span className="text-sm font-medium text-neutral-900">{lookup.from}</span>
-                                  <span className="text-neutral-400">→</span>
-                                  <span className="text-sm font-medium text-neutral-900">{lookup.to}</span>
+                                <div className="flex items-center gap-2">
+                                  <span className="text-sm font-medium text-neutral-900">{tbl.name}</span>
+                                  <span className="text-xs text-neutral-400 bg-neutral-200 rounded-full px-1.5 py-0.5">{tblLookups.length}</span>
                                 </div>
-                                <p className="text-xs text-neutral-600">
-                                  {lookup.fromTable}.<span className="font-medium">{lookup.fromColumn}</span> → {lookup.toTable}.<span className="font-medium">{lookup.toColumn}</span>
-                                </p>
+                                <ChevronDown className={`w-3.5 h-3.5 text-neutral-400 transition-transform duration-200 ${isCollapsed ? '-rotate-90' : ''}`} />
                               </button>
-                            ))}
-                          </div>
-                        )}
-                      </div>
+                              {!isCollapsed && (
+                                <div className="px-3 py-2 bg-white space-y-1.5">
+                                  {tblLookups.length === 0 ? (
+                                    <p className="text-xs text-neutral-400 italic py-1">No lookups available</p>
+                                  ) : tblLookups.map(lookup => (
+                                    <button
+                                      key={lookup.id}
+                                      type="button"
+                                      onClick={() => {
+                                        setSelectedLookup(lookup);
+                                        setEditingItem((prev: any) => ({ ...prev, customFromTable: lookup.fromTable, customFromColumn: lookup.fromColumn, customToTable: lookup.toTable, customToColumn: lookup.toColumn }));
+                                        const paths = getAvailablePathsForLookup(lookup);
+                                        setAvailablePaths(paths);
+                                        if (paths.length > 0) setSelectedPath(paths[0].id);
+                                        setRelationshipStep(2);
+                                      }}
+                                      className="w-full text-left border border-neutral-200 rounded-lg px-3 py-2 hover:bg-blue-50 hover:border-blue-300 transition-colors"
+                                    >
+                                      <div className="flex items-center gap-1.5 flex-wrap">
+                                        <span className="text-xs font-mono text-neutral-700">{lookup.fromTable}.<span className="font-semibold">{lookup.fromColumn}</span></span>
+                                        <span className="text-neutral-400 text-xs">→</span>
+                                        <span className="text-xs font-mono text-neutral-700">{lookup.toTable}.<span className="font-semibold">{lookup.toColumn}</span></span>
+                                      </div>
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        });
+                      })()}
+
                     </div>
                   ) : (
                     <div>
@@ -3295,6 +3408,7 @@ export default function SemanticLayerDetail() {
                         onClick={() => {
                           setRelationshipStep(1);
                           setSelectedLookup(null);
+                          setIsCustomLookup(false);
                         }}
                         className="text-sm text-blue-600 hover:text-blue-700 mb-4 flex items-center gap-1"
                       >
@@ -3302,39 +3416,68 @@ export default function SemanticLayerDetail() {
                         Back to Lookups
                       </button>
 
-                      {/* Visual triple: Entity — verb — Entity */}
-                      <div className="mb-6">
-                        <div className="flex items-center gap-2">
-                          {/* From */}
-                          <div className="flex-1 border border-neutral-200 rounded-lg p-3 bg-neutral-50 text-center">
-                            <p className="text-sm font-medium text-neutral-900">{selectedLookup?.from}</p>
-                            <p className="text-xs text-neutral-400 mt-1 font-mono">{selectedLookup?.fromColumn}</p>
+                      {/* Unified lookup form */}
+                      <div className="space-y-3 mb-6">
+                        <div className="grid grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-xs font-medium text-neutral-600 mb-1">From Table</label>
+                            <select
+                              value={editingItem?.customFromTable || ''}
+                              onChange={(e) => setEditingItem({ ...editingItem, customFromTable: e.target.value, customFromColumn: '' })}
+                              className="w-full px-2 py-1.5 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                            >
+                              <option value="">Select table...</option>
+                              {tables.map(t => <option key={t.id} value={t.name}>{t.name}</option>)}
+                            </select>
                           </div>
-
-                          {/* Relationship Name input */}
-                          <div className="flex flex-col items-center gap-1 shrink-0">
-                            <span className="text-[10px] uppercase font-bold text-neutral-400 tracking-wider">Relationship Name</span>
-                            <div className="w-6 h-px bg-neutral-300" />
-                            <input
-                              type="text"
-                              value={editingItem?.synonym || ''}
-                              onChange={(e) => setEditingItem({ ...editingItem, synonym: e.target.value })}
-                              className="w-24 px-2 py-1 border border-blue-400 rounded text-xs text-center focus:outline-none focus:ring-2 focus:ring-blue-500 bg-blue-50/50"
-                              placeholder="e.g. places"
-                            />
-                            <div className="flex items-center gap-0.5">
-                              <div className="w-6 h-px bg-neutral-300" />
-                              <span className="text-neutral-400 text-xs">▶</span>
-                            </div>
+                          <div>
+                            <label className="block text-xs font-medium text-neutral-600 mb-1">From Column</label>
+                            <select
+                              value={editingItem?.customFromColumn || ''}
+                              onChange={(e) => setEditingItem({ ...editingItem, customFromColumn: e.target.value })}
+                              className="w-full px-2 py-1.5 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                            >
+                              <option value="">Select column...</option>
+                              {(tables.find(t => t.name === editingItem?.customFromTable)?.columns as any[] || []).map((c: any) => (
+                                <option key={c.name} value={c.name}>{c.name}</option>
+                              ))}
+                            </select>
                           </div>
-
-                          {/* To */}
-                          <div className="flex-1 border border-neutral-200 rounded-lg p-3 bg-neutral-50 text-center">
-                            <p className="text-sm font-medium text-neutral-900">{selectedLookup?.to}</p>
-                            <p className="text-xs text-neutral-400 mt-1 font-mono">{selectedLookup?.toColumn}</p>
+                          <div>
+                            <label className="block text-xs font-medium text-neutral-600 mb-1">To Table</label>
+                            <select
+                              value={editingItem?.customToTable || ''}
+                              onChange={(e) => setEditingItem({ ...editingItem, customToTable: e.target.value, customToColumn: '' })}
+                              className="w-full px-2 py-1.5 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                            >
+                              <option value="">Select table...</option>
+                              {tables.map(t => <option key={t.id} value={t.name}>{t.name}</option>)}
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block text-xs font-medium text-neutral-600 mb-1">To Column</label>
+                            <select
+                              value={editingItem?.customToColumn || ''}
+                              onChange={(e) => setEditingItem({ ...editingItem, customToColumn: e.target.value })}
+                              className="w-full px-2 py-1.5 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                            >
+                              <option value="">Select column...</option>
+                              {(tables.find(t => t.name === editingItem?.customToTable)?.columns as any[] || []).map((c: any) => (
+                                <option key={c.name} value={c.name}>{c.name}</option>
+                              ))}
+                            </select>
                           </div>
                         </div>
-                        <p className="text-xs text-neutral-400 text-center mt-2">e.g., places · contains · belongs to</p>
+                        <div>
+                          <label className="block text-xs font-medium text-neutral-600 mb-1">Relationship Name</label>
+                          <input
+                            type="text"
+                            value={editingItem?.synonym || ''}
+                            onChange={(e) => setEditingItem({ ...editingItem, synonym: e.target.value })}
+                            className="w-full px-3 py-2 border border-neutral-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            placeholder="e.g. places, belongs to, contains"
+                          />
+                        </div>
                       </div>
 
                       <div className="space-y-4">
@@ -3464,42 +3607,52 @@ export default function SemanticLayerDetail() {
             )}
           </div>
         )}
-      </div>
 
         {/* Right Panel: YAML Editor / Chat */}
-        <div className="w-[420px] flex-shrink-0 border-l border-neutral-200 flex flex-col bg-white">
+        <div className={`flex-shrink-0 border-l border-neutral-200 flex flex-col bg-white transition-all duration-200 ${rightPanelCollapsed ? 'w-10' : 'w-[420px]'}`}>
           {/* Panel Header with Toggle */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-neutral-200 bg-neutral-50">
-            <span className="text-sm font-semibold text-neutral-700">
-              {rightPanelMode === 'yaml' ? 'YAML Editor' : 'Test Chat'}
-            </span>
-            {/* Toggle Switch */}
-            <div className="flex items-center gap-1 bg-neutral-200 rounded-full p-0.5">
+            {!rightPanelCollapsed && (
+              <span className="text-sm font-semibold text-neutral-700">
+                {rightPanelMode === 'yaml' ? 'YAML Editor' : 'Test Chat'}
+              </span>
+            )}
+            <div className={`flex items-center gap-2 ${rightPanelCollapsed ? 'w-full justify-center' : 'ml-auto'}`}>
+              {/* Toggle Switch */}
+              {!rightPanelCollapsed && <div className="flex items-center gap-1 bg-neutral-200 rounded-full p-0.5">
+                <button
+                  onClick={() => setRightPanelMode('yaml')}
+                  className={`px-3 py-1 text-xs font-medium rounded-full transition-all ${
+                    rightPanelMode === 'yaml'
+                      ? 'bg-white text-neutral-800 shadow-sm'
+                      : 'text-neutral-500 hover:text-neutral-700'
+                  }`}
+                >
+                  YAML
+                </button>
+                <button
+                  onClick={() => setRightPanelMode('chat')}
+                  className={`px-3 py-1 text-xs font-medium rounded-full transition-all ${
+                    rightPanelMode === 'chat'
+                      ? 'bg-white text-neutral-800 shadow-sm'
+                      : 'text-neutral-500 hover:text-neutral-700'
+                  }`}
+                >
+                  Chat
+                </button>
+              </div>}
               <button
-                onClick={() => setRightPanelMode('yaml')}
-                className={`px-3 py-1 text-xs font-medium rounded-full transition-all ${
-                  rightPanelMode === 'yaml'
-                    ? 'bg-white text-neutral-800 shadow-sm'
-                    : 'text-neutral-500 hover:text-neutral-700'
-                }`}
+                onClick={() => setRightPanelCollapsed(!rightPanelCollapsed)}
+                className="text-neutral-500 hover:text-neutral-700 transition-colors"
+                title={rightPanelCollapsed ? 'Expand panel' : 'Collapse panel'}
               >
-                YAML
-              </button>
-              <button
-                onClick={() => setRightPanelMode('chat')}
-                className={`px-3 py-1 text-xs font-medium rounded-full transition-all ${
-                  rightPanelMode === 'chat'
-                    ? 'bg-white text-neutral-800 shadow-sm'
-                    : 'text-neutral-500 hover:text-neutral-700'
-                }`}
-              >
-                Chat
+                <ChevronRight className={`w-4 h-4 transition-transform duration-200 ${rightPanelCollapsed ? '' : 'rotate-180'}`} />
               </button>
             </div>
           </div>
 
           {/* YAML Mode */}
-          {rightPanelMode === 'yaml' && (
+          {!rightPanelCollapsed && rightPanelMode === 'yaml' && (
             <div className="flex-1 flex flex-col min-h-0">
               {yamlError && (
                 <div className="px-3 py-2 bg-red-50 border-b border-red-200 text-xs text-red-600 font-mono">
@@ -3518,7 +3671,7 @@ export default function SemanticLayerDetail() {
           )}
 
           {/* Chat Mode */}
-          {rightPanelMode === 'chat' && (
+          {!rightPanelCollapsed && rightPanelMode === 'chat' && (
             <div className="flex-1 flex flex-col min-h-0">
               <div className="flex-1 overflow-y-auto p-4 space-y-3">
                 {chatMessages.map((msg, i) => (
@@ -3554,6 +3707,8 @@ export default function SemanticLayerDetail() {
             </div>
           )}
         </div>
+          </div>{/* closes flex flex-1 overflow-hidden min-h-0 (row wrapper) */}
+        </div>{/* closes flex-1 flex flex-col min-w-0 (left column) */}
     </div>
   </div>
 </>

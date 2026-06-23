@@ -1,21 +1,55 @@
 import { HelpCircle, Plus, Search, MoreVertical } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router';
 import { CreateSemanticLayerModal } from './CreateSemanticLayerModal';
-import { useSemanticLayer } from '../context/SemanticLayerContext';
+import { useSemanticLayer, SemanticLayer } from '../context/SemanticLayerContext';
 
 export function SemanticLayerContent() {
   const navigate = useNavigate();
-  const { semanticLayers, addSemanticLayer } = useSemanticLayer();
+  const { semanticLayers, addSemanticLayer, updateSemanticLayer } = useSemanticLayer();
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [editingLayer, setEditingLayer] = useState<SemanticLayer | null>(null);
+
+  useEffect(() => {
+    if (!openMenuId) return;
+    const handler = (e: MouseEvent) => {
+      if (!(e.target as Element).closest('[data-menu-container]')) {
+        setOpenMenuId(null);
+      }
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [openMenuId]);
 
   const handleCreateLayer = (layer: {
     name: string;
     description: string;
     dataSources: string[];
     columns: Record<string, Record<string, string[]>>;
+    semanticTags?: string[];
   }) => {
     addSemanticLayer(layer);
+  };
+
+  const handleUpdateLayer = (layer: {
+    name: string;
+    description: string;
+    dataSources: string[];
+    columns: Record<string, Record<string, string[]>>;
+    semanticTags?: string[];
+  }) => {
+    if (editingLayer) {
+      updateSemanticLayer(editingLayer.id, layer);
+    }
+    setEditingLayer(null);
+  };
+
+  const handleEditInfo = (e: React.MouseEvent, layer: SemanticLayer) => {
+    e.stopPropagation();
+    setEditingLayer(layer);
+    setOpenMenuId(null);
+    setIsModalOpen(true);
   };
 
   const calculateCompletion = (layer: { 
@@ -89,9 +123,9 @@ export function SemanticLayerContent() {
         </div>
 
         {/* Semantic Layer List */}
-        <div className="border border-neutral-300 rounded-lg overflow-hidden">
+        <div className="border border-neutral-300 rounded-lg">
           {/* Header */}
-          <div className="bg-neutral-100 border-b border-neutral-300 px-6 py-3 flex items-center">
+          <div className="bg-neutral-100 border-b border-neutral-300 px-6 py-3 flex items-center rounded-t-lg">
             <div className="flex items-center gap-8 flex-1">
               <span className="text-sm font-medium text-neutral-700 w-64">Name</span>
               <span className="text-sm font-medium text-neutral-700 flex-1">Description</span>
@@ -108,7 +142,7 @@ export function SemanticLayerContent() {
               <div 
                 key={layer.id}
                 className={`bg-white px-6 py-4 hover:bg-neutral-50 transition-colors ${
-                  index < semanticLayers.length - 1 ? 'border-b border-neutral-200' : ''
+                  index < semanticLayers.length - 1 ? 'border-b border-neutral-200' : 'rounded-b-lg'
                 }`}
                 onClick={() => handleLayerClick(layer.id)}
               >
@@ -150,12 +184,31 @@ export function SemanticLayerContent() {
                     </div>
                   </div>
                   <div className="w-24 flex items-center justify-end gap-2">
-                    <button className="text-blue-600 hover:text-blue-800 text-sm font-medium">
+                    <button
+                      className="text-blue-600 hover:text-blue-800 text-sm font-medium"
+                      onClick={(e) => { e.stopPropagation(); handleLayerClick(layer.id); }}
+                    >
                       Edit
                     </button>
-                    <button className="text-neutral-400 hover:text-neutral-600">
-                      <MoreVertical className="w-4 h-4" />
-                    </button>
+                    <div className="relative" data-menu-container>
+                      <button
+                        className="text-neutral-400 hover:text-neutral-600"
+                        onClick={(e) => { e.stopPropagation(); setOpenMenuId(openMenuId === layer.id ? null : layer.id); }}
+                      >
+                        <MoreVertical className="w-4 h-4" />
+                      </button>
+                      {openMenuId === layer.id && (
+                        <div className="absolute right-0 top-full mt-1 w-36 bg-white border border-neutral-200 rounded shadow-lg z-20 py-1">
+                          <button
+                            type="button"
+                            onClick={(e) => handleEditInfo(e, layer)}
+                            className="w-full text-left px-4 py-2 text-sm text-neutral-700 hover:bg-neutral-50"
+                          >
+                            Edit Info
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -165,10 +218,18 @@ export function SemanticLayerContent() {
       </div>
 
       {/* Modal */}
-      <CreateSemanticLayerModal 
-        isOpen={isModalOpen} 
-        onClose={() => setIsModalOpen(false)}
-        onSubmit={handleCreateLayer}
+      <CreateSemanticLayerModal
+        isOpen={isModalOpen}
+        onClose={() => { setIsModalOpen(false); setEditingLayer(null); }}
+        onSubmit={editingLayer ? handleUpdateLayer : handleCreateLayer}
+        editMode={!!editingLayer}
+        initialValues={editingLayer ? {
+          name: editingLayer.name,
+          description: editingLayer.description,
+          dataSources: editingLayer.dataSources,
+          columns: editingLayer.columns,
+          semanticTags: editingLayer.semanticTags,
+        } : undefined}
       />
     </div>
   );
